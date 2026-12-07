@@ -180,21 +180,26 @@ jobs:
         uses: actions/download-artifact@v5
         with:
           name: kannada-nudi-source
-          path: /root/rpmbuild/SOURCES
+          path: source-artifact
 
       - name: Build RPM package
         shell: bash
         env:
           RELEASE_VERSION: ${{ needs.build.outputs.semantic_version }}
         run: |
-          test -f "$HOME/rpmbuild/SOURCES/kannada-nudi-${RELEASE_VERSION}.tar.gz"
+          sourcedir=$(rpm --eval '%{_sourcedir}')
+          mkdir -p "$sourcedir"
+
+          archive_file=$(find source-artifact -type f -name "kannada-nudi-${RELEASE_VERSION}.tar.gz" -print -quit)
+          test -n "$archive_file"
+          cp "$archive_file" "${sourcedir}/kannada-nudi-${RELEASE_VERSION}.tar.gz"
 
           rpmbuild -bb \
             --define "nudi_version ${RELEASE_VERSION}" \
             "$GITHUB_WORKSPACE/packaging/kannada-nudi.spec"
 
           mkdir -p build-artifacts
-          rpm_path=$(find "$HOME/rpmbuild/RPMS" \
+          rpm_path=$(find "$(rpm --eval '%{_rpmdir}')" \
             -type f \
             -name "kannada-nudi-${RELEASE_VERSION}-*.rpm" \
             -print -quit)
