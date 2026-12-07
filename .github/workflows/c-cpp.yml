@@ -10,6 +10,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   build:
     name: Build Debian package
@@ -90,8 +94,8 @@ jobs:
         env:
           RELEASE_VERSION: ${{ steps.version.outputs.semantic_version }}
         run: |
-          sed -i -E "s/(project\\(kannada-nudi VERSION )[0-9]+\\.[0-9]+\\.[0-9]+/\\1${RELEASE_VERSION}/" CMakeLists.txt
-          sed -i -E "s#(<version>)[0-9]+\\.[0-9]+\\.[0-9]+(</version>)#\\1${RELEASE_VERSION}\\2#" com.kagapa.Nudi.xml
+          sed -i -E "s/(project\(kannada-nudi VERSION )[0-9]+\.[0-9]+\.[0-9]+/\1${RELEASE_VERSION}/" CMakeLists.txt
+          sed -i -E "s#(<version>)[0-9]+\.[0-9]+\.[0-9]+(</version>)#\1${RELEASE_VERSION}\2#" com.kagapa.Nudi.xml
 
           grep -q "project(kannada-nudi VERSION ${RELEASE_VERSION}" CMakeLists.txt
           grep -q "<version>${RELEASE_VERSION}</version>" com.kagapa.Nudi.xml
@@ -101,45 +105,55 @@ jobs:
         shell: bash
         run: |
           dpkg-buildpackage -us -uc -b
-          package_path=$(ls ../kannada-nudi_${{ steps.version.outputs.debian_version }}_amd64.deb)
-          artifact_path="build-artifacts/kannada-nudi_${{ steps.version.outputs.semantic_version }}_amd64.deb"
+          package_path="../kannada-nudi_${{ steps.version.outputs.debian_version }}_amd64.deb"
+          test -f "$package_path"
           mkdir -p build-artifacts
-          cp "$package_path" "$artifact_path"
-          ls -l build-artifacts
+          cp "$package_path" "build-artifacts/kannada-nudi_${{ steps.version.outputs.semantic_version }}_amd64.deb"
+          ls -lh build-artifacts
 
       - name: Create corresponding source archive
         shell: bash
         env:
           RELEASE_VERSION: ${{ steps.version.outputs.semantic_version }}
         run: |
-          repository_name="${GITHUB_REPOSITORY#*/}"
-          tar -czf "build-artifacts/kannada-nudi-${RELEASE_VERSION}.tar.gz" \
-            --transform="s,^${repository_name},kannada-nudi-${RELEASE_VERSION}," \
+          workspace_dir="${GITHUB_WORKSPACE##*/}"
+          archive_name="kannada-nudi-${RELEASE_VERSION}.tar.gz"
+          tmp_archive="/tmp/${archive_name}"
+
+          tar -czf "$tmp_archive" \
+            --transform="s,^${workspace_dir},kannada-nudi-${RELEASE_VERSION}," \
             --exclude-vcs \
-            --exclude="${repository_name}/build" \
-            --exclude="${repository_name}/obj-*" \
-            --exclude="${repository_name}/output" \
-            --exclude="${repository_name}/debian/.debhelper" \
-            --exclude="${repository_name}/debian/*.debhelper.log" \
-            --exclude="${repository_name}/debian/files" \
-            --exclude="${repository_name}/debian/*.substvars" \
-            --exclude="${repository_name}/debian/kannada-nudi" \
-            --exclude="${repository_name}/debian/ibus-nudi" \
-            --exclude="${repository_name}/debian/kannada-nudi-linux-keyboard" \
+            --exclude="${workspace_dir}/build" \
+            --exclude="${workspace_dir}/build-artifacts" \
+            --exclude="${workspace_dir}/obj-*" \
+            --exclude="${workspace_dir}/output" \
+            --exclude="${workspace_dir}/debian/.debhelper" \
+            --exclude="${workspace_dir}/debian/*.debhelper.log" \
+            --exclude="${workspace_dir}/debian/files" \
+            --exclude="${workspace_dir}/debian/*.substvars" \
+            --exclude="${workspace_dir}/debian/kannada-nudi" \
+            --exclude="${workspace_dir}/debian/ibus-nudi" \
+            --exclude="${workspace_dir}/debian/kannada-nudi-linux-keyboard" \
             -C .. \
-            "$repository_name"
+            "$workspace_dir"
+
+          mkdir -p build-artifacts
+          mv "$tmp_archive" "build-artifacts/${archive_name}"
+          ls -lh build-artifacts
 
       - name: Upload Debian artifact
         uses: actions/upload-artifact@v5
         with:
           name: kannada-nudi-deb
           path: build-artifacts/*.deb
+          if-no-files-found: error
 
       - name: Upload source artifact
         uses: actions/upload-artifact@v5
         with:
           name: kannada-nudi-source
           path: build-artifacts/*.tar.gz
+          if-no-files-found: error
 
   build-rpm:
     name: Build RPM package
@@ -162,37 +176,19 @@ jobs:
             pkgconf-pkg-config \
             rpm-build
 
-      - name: Prepare versioned source archive
-        shell: bash
-        env:
-          RELEASE_VERSION: ${{ needs.build.outputs.semantic_version }}
-        run: |
-          repository_name="${GITHUB_REPOSITORY#*/}"
-          sed -i -E "s/(project\\(kannada-nudi VERSION )[0-9]+\\.[0-9]+\\.[0-9]+/\\1${RELEASE_VERSION}/" CMakeLists.txt
-          sed -i -E "s#(<version>)[0-9]+\\.[0-9]+\\.[0-9]+(</version>)#\\1${RELEASE_VERSION}\\2#" com.kagapa.Nudi.xml
-
-          mkdir -p "$HOME/rpmbuild/SOURCES"
-          tar -czf "$HOME/rpmbuild/SOURCES/kannada-nudi-${RELEASE_VERSION}.tar.gz" \
-            --transform="s,^${repository_name},kannada-nudi-${RELEASE_VERSION}," \
-            --exclude-vcs \
-            --exclude="${repository_name}/build" \
-            --exclude="${repository_name}/obj-*" \
-            --exclude="${repository_name}/output" \
-            --exclude="${repository_name}/debian/.debhelper" \
-            --exclude="${repository_name}/debian/*.debhelper.log" \
-            --exclude="${repository_name}/debian/files" \
-            --exclude="${repository_name}/debian/*.substvars" \
-            --exclude="${repository_name}/debian/kannada-nudi" \
-            --exclude="${repository_name}/debian/ibus-nudi" \
-            --exclude="${repository_name}/debian/kannada-nudi-linux-keyboard" \
-            -C .. \
-            "$repository_name"
+      - name: Download prepared source archive
+        uses: actions/download-artifact@v5
+        with:
+          name: kannada-nudi-source
+          path: /root/rpmbuild/SOURCES
 
       - name: Build RPM package
         shell: bash
         env:
           RELEASE_VERSION: ${{ needs.build.outputs.semantic_version }}
         run: |
+          test -f "$HOME/rpmbuild/SOURCES/kannada-nudi-${RELEASE_VERSION}.tar.gz"
+
           rpmbuild -bb \
             --define "nudi_version ${RELEASE_VERSION}" \
             "$GITHUB_WORKSPACE/packaging/kannada-nudi.spec"
@@ -211,6 +207,7 @@ jobs:
         with:
           name: kannada-nudi-rpm
           path: build-artifacts/*.rpm
+          if-no-files-found: error
 
   build-windows:
     name: Build Windows executable
@@ -230,6 +227,7 @@ jobs:
         with:
           name: kannada-nudi-windows
           path: build-artifacts/*.zip
+          if-no-files-found: error
 
   release:
     name: Publish GitHub Release
@@ -285,7 +283,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh --version
           tag="${{ needs.build.outputs.next_tag }}"
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "GitHub release $tag already exists. Refusing to overwrite an existing release."
