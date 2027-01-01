@@ -1,8 +1,8 @@
 # Packaging and publishing Kannada Nudi
 
 This project publishes versioned Debian packages for Ubuntu/Debian, RPM
-packages for Fedora-compatible distributions, and a Windows archive through
-GitHub Releases. Linux packages contain the IBus engine, component metadata,
+packages for Fedora-compatible distributions, and the Windows program (`.exe`, and a
+zip with the licence) through GitHub Releases. Linux packages contain the IBus engine, component metadata,
 the `nudi-editor` application, its desktop entry, and icons. Build tools and
 generated build directories are not runtime dependencies.
 
@@ -62,8 +62,10 @@ Before publishing a release:
    every binary release.
 
 The GitHub Actions workflow increments the patch version, builds all release
-artifacts, runs the Debian tests, builds the RPM in Fedora, and attaches the
-artifacts to a tagged GitHub Release. Do not manually reuse an existing tag.
+artifacts, runs the tests on Ubuntu, Fedora and Windows, and attaches the
+artifacts and their checksums to a tagged GitHub Release. All packages are built from
+the same source archive, which has the release version. The text of the release page is
+[packaging/release-notes.md](../packaging/release-notes.md). Do not manually reuse an existing tag.
 
 ## Local RPM validation
 

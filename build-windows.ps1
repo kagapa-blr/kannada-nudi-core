@@ -216,6 +216,10 @@ try {
         if (-not (Test-Path -LiteralPath $executablePath)) {
             throw "The program was not built: $executablePath"
         }
+        $programVersion = (Get-Item -LiteralPath $executablePath).VersionInfo.ProductVersion
+        if ($programVersion -ne $version) {
+            throw "The program has version $programVersion instead of $version."
+        }
         Test-Dependencies
         Write-Say 'Compiled' 'Green'
 
@@ -233,13 +237,15 @@ try {
         }
 
         Write-Step 'Step 4 of 4: Package'
-        $archivePath = Join-Path $outputPath 'kannada-nudi-keyboard-windows-x64.zip'
-        Compress-Archive -Path $executablePath, (Join-Path $projectDirectory 'LICENSE') -DestinationPath $archivePath -Force
-        Write-Say 'Packed: nudi-keyboard.exe, LICENSE' 'Green'
+        Remove-Item -Path (Join-Path $outputPath 'kannada-nudi-keyboard-*windows-x64.*')
+        $packagePath = Join-Path $outputPath "kannada-nudi-keyboard-$version-windows-x64"
+        Copy-Item -LiteralPath $executablePath -Destination "$packagePath.exe"
+        Compress-Archive -Path $executablePath, (Join-Path $projectDirectory 'LICENSE') -DestinationPath "$packagePath.zip"
+        Write-Say 'Packed: the program alone, and a zip with the program and the licence' 'Green'
 
         Write-Step 'Build finished'
-        Write-Say ('{0,-9} {1} ({2})' -f 'Program', $executablePath, (Format-Size (Get-Item -LiteralPath $executablePath).Length))
-        Write-Say ('{0,-9} {1} ({2})' -f 'Package', $archivePath, (Format-Size (Get-Item -LiteralPath $archivePath).Length))
+        Write-Say ('{0,-9} {1} ({2})' -f 'Program', "$packagePath.exe", (Format-Size (Get-Item -LiteralPath "$packagePath.exe").Length))
+        Write-Say ('{0,-9} {1} ({2})' -f 'Zip', "$packagePath.zip", (Format-Size (Get-Item -LiteralPath "$packagePath.zip").Length))
         Write-Say ('{0,-9} {1}' -f 'Tests', $testResult)
         Write-Say ('{0,-9} {1}' -f 'Log', $logPath)
     }

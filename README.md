@@ -17,7 +17,9 @@ publication requirements.
 ## Download and install
 
 1. Open the latest GitHub Release.
-2. Download the package for your distribution:
+2. Download the file for your system:
+	- Windows 10 and 11: `kannada-nudi-keyboard-<version>-windows-x64.exe`. Double-click it;
+	  nothing is installed, so the next steps are not needed. See [Windows](#windows).
 	- Debian, Ubuntu, and Linux Mint: `kannada-nudi-keyboard_1.0.2_amd64.deb`
 	- Fedora and other RPM-based distributions: `kannada-nudi-keyboard-1.0.2_x86_64.rpm`
 3. Install it. An older `kannada-nudi` package is replaced automatically:
@@ -203,8 +205,9 @@ On Windows, use PowerShell. Any Visual Studio with the C++ tools will do:
 .\build-windows.ps1 -Check         # only show the tools and libraries with versions
 ```
 
-The script runs the tests and writes
-`build-artifacts/kannada-nudi-keyboard-windows-x64.zip` with `nudi-keyboard.exe`.
+The script runs the tests and writes the program to
+`build-artifacts/kannada-nudi-keyboard-<version>-windows-x64.exe`, and a zip with the
+program and the licence.
 Close a keyboard that runs from `build-windows` before you build again.
 
 All tools and libraries are listed in the
@@ -212,7 +215,7 @@ All tools and libraries are listed in the
 
 ## Windows
 
-Start `nudi-keyboard.exe`. It needs no installation and types Kannada in every
+Start the downloaded `.exe`, or `nudi-keyboard.exe` from the zip. It needs no installation and types Kannada in every
 application.
 
 - **Win+Space** switches between Kannada and English.

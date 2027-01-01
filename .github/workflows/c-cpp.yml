@@ -1,4 +1,4 @@
-name: Linux Debian Package Release
+name: Build and release
 
 on:
   push:
@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.ref }}
@@ -25,7 +25,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -143,14 +143,14 @@ jobs:
           ls -lh build-artifacts
 
       - name: Upload Debian artifact
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: kannada-nudi-keyboard-deb
           path: build-artifacts/*.deb
           if-no-files-found: error
 
       - name: Upload source artifact
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: kannada-nudi-keyboard-source
           path: build-artifacts/*.tar.gz
@@ -164,7 +164,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Install RPM build dependencies
         run: |
@@ -178,7 +178,7 @@ jobs:
             rpm-build
 
       - name: Download prepared source archive
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v8
         with:
           name: kannada-nudi-keyboard-source
           path: source-artifact
@@ -209,7 +209,7 @@ jobs:
             "build-artifacts/kannada-nudi-keyboard-${RELEASE_VERSION}_x86_64.rpm"
 
       - name: Upload RPM artifact
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: kannada-nudi-keyboard-rpm
           path: build-artifacts/*.rpm
@@ -217,22 +217,37 @@ jobs:
 
   build-windows:
     name: Build Windows executable
-    runs-on: windows-2022
+    runs-on: windows-latest
     needs: build
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
+      # The prepared source has the release version, the repository has the previous one.
+      - name: Download prepared source archive
+        uses: actions/download-artifact@v8
+        with:
+          name: kannada-nudi-keyboard-source
+          path: source-artifact
 
       - name: Build and test Windows executable
         shell: pwsh
-        run: .\build-windows.ps1 -Configuration Release -Clean
+        env:
+          RELEASE_VERSION: ${{ needs.build.outputs.semantic_version }}
+        run: |
+          $name = "kannada-nudi-keyboard-$env:RELEASE_VERSION"
+          tar -xzf "source-artifact/$name.tar.gz"
+          if ($LASTEXITCODE -ne 0) { throw 'The source archive could not be unpacked.' }
+          & "./$name/build-windows.ps1" -Configuration Release -Clean
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Path build-artifacts | Out-Null
+          foreach ($type in 'exe', 'zip') {
+            Move-Item "$name/build-artifacts/$name-windows-x64.$type" build-artifacts
+          }
 
       - name: Upload Windows artifact
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: kannada-nudi-keyboard-windows
-          path: build-artifacts/*.zip
+          path: build-artifacts/*
           if-no-files-found: error
 
   release:
@@ -240,44 +255,51 @@ jobs:
     runs-on: ubuntu-latest
     needs: [build, build-rpm, build-windows]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - name: Download Debian artifact
-        uses: actions/download-artifact@v5
+      - name: Download all packages
+        uses: actions/download-artifact@v8
         with:
-          name: kannada-nudi-keyboard-deb
+          pattern: kannada-nudi-keyboard-*
           path: dist
+          merge-multiple: true
 
-      - name: Download source artifact
-        uses: actions/download-artifact@v5
-        with:
-          name: kannada-nudi-keyboard-source
-          path: dist
+      - name: Check the packages and write the release notes
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ needs.build.outputs.semantic_version }}
+        run: |
+          name="kannada-nudi-keyboard"
+          # Nobody should take the source code for the program.
+          mv "dist/${name}-${RELEASE_VERSION}.tar.gz" "dist/${name}-${RELEASE_VERSION}-source.tar.gz"
 
-      - name: Download RPM artifact
-        uses: actions/download-artifact@v5
-        with:
-          name: kannada-nudi-keyboard-rpm
-          path: dist
+          for file in \
+            "${name}-${RELEASE_VERSION}-windows-x64.exe" \
+            "${name}-${RELEASE_VERSION}-windows-x64.zip" \
+            "${name}_${RELEASE_VERSION}_amd64.deb" \
+            "${name}-${RELEASE_VERSION}_x86_64.rpm"; do
+            test -s "dist/$file" || { echo "Missing package: $file" >&2; exit 1; }
+          done
+          (cd dist && sha256sum -- * > /tmp/SHA256SUMS.txt && mv /tmp/SHA256SUMS.txt .)
 
-      - name: Download Windows artifact
-        uses: actions/download-artifact@v5
-        with:
-          name: kannada-nudi-keyboard-windows
-          path: dist
+          sed "s/@VERSION@/${RELEASE_VERSION}/g" packaging/release-notes.md > release-notes.md
+          cat release-notes.md >> "$GITHUB_STEP_SUMMARY"
+          ls -lh dist
 
-      - name: Create git tag if needed
+      - name: Create git tag
         shell: bash
         run: |
           git fetch --tags --force
           tag="${{ needs.build.outputs.next_tag }}"
           if git rev-parse --verify "$tag" >/dev/null 2>&1; then
-            echo "Tag $tag already exists locally. Refusing to overwrite an existing version."
+            echo "Tag $tag already exists. Refusing to overwrite an existing version."
             exit 1
           fi
           git tag "$tag"
@@ -287,14 +309,11 @@ jobs:
       - name: Publish packages to GitHub Release
         shell: bash
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           tag="${{ needs.build.outputs.next_tag }}"
-          if gh release view "$tag" >/dev/null 2>&1; then
-            echo "GitHub release $tag already exists. Refusing to overwrite an existing release."
-            exit 1
-          fi
           gh release create "$tag" \
-            --title "$tag" \
-            --notes "Kannada Nudi Keyboard packages for Debian/Ubuntu, Fedora-compatible Linux distributions, and Windows." \
+            --verify-tag \
+            --title "Kannada Nudi Keyboard ${tag#v}" \
+            --notes-file release-notes.md \
             dist/*
