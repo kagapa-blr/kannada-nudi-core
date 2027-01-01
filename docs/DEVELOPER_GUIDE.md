@@ -2,32 +2,45 @@
 
 ## Architecture
 
-The project has three deliberately small layers:
+The project has small layers, and each operating system has its own folder:
 
-- `src/core/nudi_composer.hpp/.cpp` contains the Unicode mapping and composition
-  state machine. It has no GTK, Qt, Wayland, or IBus dependency.
+- `src/core/nudi_engine.hpp/.cpp` contains the key tables and the typing rules. For
+  each key it answers "remove this many characters, insert this text". It knows
+  nothing about an operating system.
+- `src/core/nudi_composer.hpp/.cpp` keeps the word being typed, for systems that show
+  it in the text until it is finished.
+- `src/platform/windows/` is the Windows keyboard: `keyboard_hook.cpp` reads the keys
+  and sends the text, `main.cpp` is the icon and the small window with the key chart.
 - `src/platform/linux/ibus_engine.cpp` is the IBus adapter. It translates key events into
   composer calls, updates preedit text, and commits Unicode to the focused
   application.
 - `src/platform/linux/nudi_editor.cpp` is the GTK editor. It starts/selects
   Nudi when opened, toggles between Nudi and US English with Win+Space, and
   restores the previous IBus engine when its last window closes.
-- `com.kagapa.Nudi.xml` registers the engine with the user's IBus session.
+- `com.kagapa.NudiKeyboard.xml` registers the engine `nudi-keyboard` of this package
+  with IBus, `com.kagapa.Nudi.xml` the engine `nudi` of the Nudi Kacheri Suite.
 
-IBus is the integration boundary for ONLYOFFICE and other GTK/Qt applications.
+`ibus_engine.cpp` is built twice, once for each engine. Engine name, program and
+component file must stay different, otherwise the keyboard package and the suite
+cannot be installed together. `tests/check_ibus_registration.sh` checks this. The
+suite builds the target `ibus-engine-nudi` from this repository.
+
+On Linux, IBus is the integration boundary for ONLYOFFICE and other GTK/Qt applications.
 The engine must not install a global keyboard hook or inject synthetic key
 events: those approaches are unreliable or blocked under Wayland.
 
 ## Mapping source of truth
 
-`docs/win-nudi-keyboard.ahk` is the reference implementation. When porting a rule:
+`docs/win-nudi-keyboard.ahk` is the reference for the typing rules. To change a rule:
 
-1. Record the AHK hotkey, condition, emitted code points, and state changes.
-2. Add the smallest equivalent mapping/state transition in
-   `src/core/nudi_composer.cpp`.
-3. Add a C++ assertion in `tests/nudi_composer_test.cpp` or a case in
-   `tests/nudi_test_cases.cpp` for the sequence.
-4. Verify the result with code-point-aware tools, not only visual glyph output.
+1. Change the table or the rule in `src/core/nudi_engine.cpp`.
+2. Add the key sequence to `tests/engine_test.cpp`.
+3. Compare code points, not only how the text looks.
+
+`tests/data/ahk-reference.tsv` holds the text the script types for more than 7000 key
+sequences. The few results that are mistakes of the script are left out of it and
+listed in `check_exceptions()` in the test. Right Shift+F, which changed text before
+the cursor in the script, is left out too.
 
 Important control characters are ZWNJ (`U+200C`), ZWJ (`U+200D`), and Kannada
 virama (`U+0CCD`). Keep them explicit in tests because font shaping can make
@@ -41,14 +54,14 @@ End users do not need C++, CMake, headers, or development tools. Debian-based
 users download the `.deb` release and install it with Ubuntu's package manager:
 
 ```sh
-sudo apt install ./kannada-nudi_1.0.0_amd64.deb
+sudo apt install ./kannada-nudi-keyboard_1.0.2_amd64.deb
 ibus-daemon --panel disable --xim --daemonize
 ```
 
 Fedora and other RPM-based users download the `.rpm` release artifact and install it with:
 
 ```sh
-sudo dnf install ./kannada-nudi-1.0.0_x86_64.rpm
+sudo dnf install ./kannada-nudi-keyboard-1.0.2_x86_64.rpm
 ibus-daemon --panel disable --xim --daemonize
 ```
 
@@ -65,6 +78,39 @@ sudo apt update
 sudo apt install build-essential cmake debhelper-compat \
   libglib2.0-dev libgtk-3-dev libibus-1.0-dev pkg-config ibus
 ```
+
+On Windows, install Visual Studio (or its Build Tools) with **Desktop development
+with C++**, which includes the Windows SDK, and CMake.
+
+### Tools and libraries
+
+Nothing is downloaded during a build, and no library is copied into the repository.
+
+| Name | Version | System | Used for |
+| --- | --- | --- | --- |
+| C++ | C++17 | all | the whole program |
+| CMake | 3.16 or newer | all | build files |
+| MSVC, NMake, Windows SDK | any Visual Studio with C++17; the program needs Windows 10 or newer | Windows | compiler, resources |
+| user32, gdi32, shell32, advapi32, kernel32 | part of Windows | Windows | keyboard, window, tray icon, settings |
+| GCC or Clang | with C++17 | Linux | compiler |
+| ibus-1.0 | version of the system | Linux | keyboard engine |
+| gtk+-3.0 | version of the system | Linux | window of the editor |
+| glib-2.0 | version of the system | Linux | base functions of IBus and GTK |
+| debhelper | 13 or newer | Ubuntu, Debian | `.deb` package |
+
+The Windows program contains the C++ runtime, so it is a single file. Both build
+scripts show the exact versions of your computer at the start of every build:
+
+```powershell
+.\build-windows.ps1 -Check         # Windows: only show them
+```
+
+```sh
+./build-linux-package.sh check     # Linux: also installs missing build packages
+```
+
+`build-windows.ps1` also checks which libraries the finished `nudi-keyboard.exe`
+loads. If you link a new one, add it to the list at the top of the script.
 
 ## Build and test
 
@@ -107,20 +153,17 @@ and must not be run with `sudo` itself.
 Inspect the package's runtime dependencies if needed:
 
 ```sh
-dpkg-deb -I output/kannada-nudi_1.0.0_amd64.deb | sed -n '/Package:/p;/Version:/p;/Architecture:/p;/Depends:/p'
+dpkg-deb -I output/kannada-nudi-keyboard_1.0.2_amd64.deb | sed -n '/Package:/p;/Version:/p;/Architecture:/p;/Depends:/p'
 ```
 
 ## Updating the keyboard
 
-1. Update `src/core/nudi_composer.cpp` using `docs/win-nudi-keyboard.ahk` as the source of
-  truth. Keep Unicode code points explicit for ZWNJ, ZWJ, virama, and combining
-  marks.
-2. Add a regression assertion in `tests/nudi_composer_test.cpp` or a case in
-   `tests/nudi_test_cases.cpp` for every new key
-  sequence or modifier layer.
+1. Update `src/core/nudi_engine.cpp`. Keep the code points of ZWNJ, ZWJ, virama and
+  combining marks explicit.
+2. Add the new key sequence to `tests/engine_test.cpp`.
 3. For normal development pushes to `main`, no version edits are required. The
   GitHub Actions release workflow increments the patch number, updates
-  `debian/changelog`, `CMakeLists.txt`, and `com.kagapa.Nudi.xml`, then creates
+  `debian/changelog`, `CMakeLists.txt`, and both component files, then creates
   the matching tag and `.deb` release asset.
 4. Run the complete local checks, or use `./build-linux-package.sh` for the full local
   build-and-run flow:
@@ -151,7 +194,7 @@ git push origin main
 ```
 
 The workflow finds the latest `vMAJOR.MINOR.PATCH` tag, increments `PATCH`,
-updates all release metadata, builds `kannada-nudi_<version>_amd64.deb`, creates
+updates all release metadata, builds `kannada-nudi-keyboard_<version>_amd64.deb`, creates
 the matching tag, and attaches the package to the GitHub Release. Do not create
 or push the release tag manually.
 
@@ -162,7 +205,7 @@ release publication job runs for pushes to `main`.
 ## Publishing to an APT repository
 
 GitHub Releases do not provide an APT repository. To let Ubuntu users install
-Nudi with `sudo apt install kannada-nudi`, publish the package through a PPA or
+Nudi with `sudo apt install kannada-nudi-keyboard`, publish the package through a PPA or
 another APT repository. A Launchpad PPA is the simplest option for Ubuntu.
 
 ### One-time Launchpad setup
@@ -189,10 +232,10 @@ git fetch --tags
 git checkout <release-tag>
 version=<version>
 dch --newversion "$version" --distribution unstable "Release v$version for PPA."
-sed -i -E "s/(project\\(kannada-nudi VERSION )[0-9]+\\.[0-9]+\\.[0-9]+/\\1${version}/" CMakeLists.txt
-sed -i -E "s#(<version>)[0-9]+\\.[0-9]+\\.[0-9]+(</version>)#\\1${version}\\2#" com.kagapa.Nudi.xml
+sed -i -E "s/(project\\(kannada-nudi-keyboard VERSION )[0-9]+\\.[0-9]+\\.[0-9]+/\\1${version}/" CMakeLists.txt
+sed -i -E "s#(<version>)[0-9]+\\.[0-9]+\\.[0-9]+(</version>)#\\1${version}\\2#" com.kagapa.Nudi.xml com.kagapa.NudiKeyboard.xml
 dpkg-buildpackage -S -sa
-dput ppa:YOUR_LAUNCHPAD_ID/nudi ../kannada-nudi_${version}_source.changes
+dput ppa:YOUR_LAUNCHPAD_ID/nudi ../kannada-nudi-keyboard_${version}_source.changes
 ```
 
 Replace `<release-tag>` and `<version>` with the actual release values, such
@@ -209,25 +252,25 @@ Users add the PPA once, then install or upgrade Nudi normally:
 ```sh
 sudo add-apt-repository ppa:YOUR_LAUNCHPAD_ID/nudi
 sudo apt update
-sudo apt install kannada-nudi
+sudo apt install kannada-nudi-keyboard
 ```
 
 Future releases only require:
 
 ```sh
 sudo apt update
-sudo apt upgrade kannada-nudi
+sudo apt upgrade kannada-nudi-keyboard
 ```
 
 Users can verify the repository and available version with:
 
 ```sh
-apt-cache policy kannada-nudi
+apt-cache policy kannada-nudi-keyboard
 ```
 
 For a private or non-Launchpad deployment, publish the `.deb` and its APT
 metadata through a signed repository, then give users the repository setup
-command followed by `sudo apt install kannada-nudi`. Do not distribute the
+command followed by `sudo apt install kannada-nudi-keyboard`. Do not distribute the
 build directory or compiler dependencies to end users.
 
 ## Runtime debugging
@@ -239,7 +282,7 @@ ibus list-engine | grep -i nudi
 ibus restart
 ```
 
-Use `ibus engine nudi` to select it temporarily. Confirm the active desktop
+Use `ibus engine nudi-keyboard` to select it temporarily. Confirm the active desktop
 session is using IBus before debugging the engine itself:
 
 ```sh
@@ -247,27 +290,7 @@ echo "$XDG_SESSION_TYPE"
 echo "$GTK_IM_MODULE/$QT_IM_MODULE"
 ```
 
-The runtime default is `ಅ`, which supports compact input such as `knk` for
-`ಕನಕ`. The editor automatically starts/selects Nudi on open. To test the
-explicit-vowel reference mode, start the engine or editor
-with `NUDI_DEFAULT_VOWEL=virama`; then `kanaka` produces `ಕನಕ`:
-
-```sh
-NUDI_DEFAULT_VOWEL=virama ./build/nudi-editor
-NUDI_DEFAULT_VOWEL=virama ibus-daemon --panel disable --xim --replace --daemonize
-```
-
-The package installs the engine in `/usr/libexec`, the editor in `/usr/bin`,
+The package installs the engine in `/usr/libexec/kannada-nudi-keyboard`, the editor in `/usr/bin`,
 component metadata in `/usr/share/ibus/component`, the desktop entry in
 `/usr/share/applications`, and icons in the hicolor icon directories. IBus
 launches the engine process on demand as a user-session background service.
-
-## Adding full parity
-
-The remaining context-sensitive AHK behavior is concentrated in shifted `f`
-variants and special `x` sequences. The direct CapsLock, ScrollLock, Kannada
-digit, shifted-letter, vowel-sign, and core conjunct mappings are represented in
-the native composer. Implement further rules as explicit composer modes instead
-of reproducing the AHK global flag list. Keep
-commit boundaries observable: separators should commit pending preedit and then
-be passed through to the application.

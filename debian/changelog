@@ -1,3 +1,14 @@
+kannada-nudi-keyboard (1.0.1) unstable; urgency=medium
+
+  * Rename the package, the engine and the installed files, so that the keyboard
+    and the Nudi Kacheri Suite can be installed together.
+  * Follow the key rules of the Windows keyboard completely.
+  * Keep the word being typed after a click or a cursor key.
+  * Switch between Kannada and English with Ctrl+Space.
+  * Support Caps Lock with Shift and a digit, and Scroll Lock.
+
+ -- Nudi Linux contributors <kagapa@gmail.com>  Fri, 01 Jan 2027 15:00:00 +0530
+
 kannada-nudi (1.0.0) unstable; urgency=medium
 
   * Add a Win+Space toggle between Nudi Kannada and English in the editor.

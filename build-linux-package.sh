@@ -19,6 +19,71 @@ required_packages=(
     ibus
 )
 
+# What the programs are linked with: pkg-config name and purpose. Ubuntu supplies them;
+# the package asks for them by itself.
+libraries=(
+    'ibus-1.0|input method, keyboard engine'
+    'gtk+-3.0|window of the Nudi editor'
+    'glib-2.0|base functions of IBus and GTK'
+)
+
+say() {
+    printf '[nudi] %s\n' "$*"
+}
+
+step() {
+    printf '\n'
+    say "==== $* ===="
+}
+
+row() {
+    say "$(printf '%-15s %-18s %s' "$1" "${2:-unknown}" "${3:-}")"
+}
+
+installed_version_of() {
+    dpkg-query -W -f='${Version}' "$1" 2>/dev/null || true
+}
+
+project_version() {
+    sed -n 's/^project(.* VERSION \([0-9.]*\).*/\1/p' "$project_dir/CMakeLists.txt"
+}
+
+# Shows how a build ended, also when a command of it failed.
+report_end() {
+    local code=$?
+    if [[ "$code" -eq 0 ]]; then
+        say "Done in ${SECONDS} s"
+    else
+        say "ERROR: the build stopped with exit code $code after ${SECONDS} s" >&2
+    fi
+}
+
+show_environment() {
+    trap report_end EXIT
+
+    printf '\n'
+    say "Kannada Nudi Keyboard $(project_version) for Linux ($(uname -m), Release)"
+    say 'KANNADA GANAKA PRATISTHANA'
+
+    step 'Tools'
+    row 'System' "$(. /etc/os-release && printf '%s' "${VERSION_ID:-}")" "$(. /etc/os-release && printf '%s' "${PRETTY_NAME:-}")"
+    row 'C++ compiler' "$(c++ -dumpfullversion 2>/dev/null || c++ -dumpversion)" "$(command -v c++), C++17"
+    row 'CMake' "$(cmake --version | sed -n '1s/[^0-9]*//p')" "$(command -v cmake)"
+    row 'Make' "$(make --version | sed -n '1s/[^0-9]*//p')" "$(command -v make)"
+    row 'pkg-config' "$(pkg-config --version)" "$(command -v pkg-config)"
+    row 'debhelper' "$(installed_version_of debhelper)" 'makes the .deb package'
+    row 'dpkg' "$(installed_version_of dpkg)" 'makes the .deb package'
+
+    step 'Libraries'
+    row 'nudi-core' "$(project_version)" 'typing rules, in src/core, built in'
+    row 'libstdc++' "$(installed_version_of libstdc++6)" 'C++ standard library, part of Ubuntu'
+    local library
+    for library in "${libraries[@]}"; do
+        row "${library%%|*}" "$(pkg-config --modversion "${library%%|*}")" "${library#*|}, part of Ubuntu"
+    done
+    row 'ibus' "$(installed_version_of ibus)" 'keyboard service, needed to type'
+}
+
 require_linux() {
     if [[ "$(uname -s)" != "Linux" ]]; then
         printf '%s\n' 'This packaging flow is for Linux only.' >&2
@@ -61,12 +126,12 @@ install_dependencies() {
         run_as_root apt-get update
         run_as_root apt-get install -y "${missing_packages[@]}"
     fi
+
+    show_environment
 }
 
 configure_project() {
-    printf '\n========================================\n'
-    printf '%s\n' 'Configuring Nudi'
-    printf '%s\n' '========================================'
+    step 'Configuring Nudi'
 
     cmake -S "$project_dir" -B "$build_dir" -DCMAKE_BUILD_TYPE=Release
 }
@@ -74,23 +139,17 @@ configure_project() {
 build_project() {
     configure_project
 
-    printf '\n========================================\n'
-    printf '%s\n' 'Building Nudi'
-    printf '%s\n' '========================================'
+    step 'Building Nudi'
 
     cmake --build "$build_dir" --parallel
 
-    printf '\n========================================\n'
-    printf '%s\n' 'Build completed successfully'
-    printf '%s\n' '========================================'
+    step 'Build completed successfully'
 }
 
 test_project() {
     configure_project
 
-    printf '\n========================================\n'
-    printf '%s\n' 'Building and running tests'
-    printf '%s\n' '========================================'
+    step 'Building and running tests'
 
     cmake --build "$build_dir" --parallel
 
@@ -98,21 +157,16 @@ test_project() {
 }
 
 run_tests() {
-    printf '\n========================================\n'
-    printf '%s\n' 'Running CTest'
-    printf '%s\n' '========================================'
+    step 'Running CTest'
 
-    ctest --test-dir "$build_dir" --output-on-failure --verbose
+    ctest --test-dir "$build_dir" --output-on-failure
+    say "Typing rules: $(grep -Eo '[0-9]+ checks, [0-9]+ failed' "$build_dir/Testing/Temporary/LastTest.log" | tail -n 1)"
 
-    printf '\n========================================\n'
-    printf '%s\n' 'All tests completed successfully'
-    printf '%s\n' '========================================'
+    step 'All tests completed successfully'
 }
 
 create_package() {
-    printf '\n========================================\n'
-    printf '%s\n' 'Creating Debian package'
-    printf '%s\n' '========================================'
+    step 'Creating Debian package'
 
     dpkg-buildpackage -us -uc -b
 
@@ -124,14 +178,14 @@ create_package() {
         -maxdepth 1 \
         -type f \
         \( \
-            -name 'kannada-nudi*.deb' -o \
-            -name 'kannada-nudi*.ddeb' -o \
-            -name 'kannada-nudi*.buildinfo' -o \
-            -name 'kannada-nudi*.changes' \
+            -name 'kannada-nudi-keyboard*.deb' -o \
+            -name 'kannada-nudi-keyboard*.ddeb' -o \
+            -name 'kannada-nudi-keyboard*.buildinfo' -o \
+            -name 'kannada-nudi-keyboard*.changes' \
         \) \
         -exec mv -t "$output_dir" {} +
 
-    package_path="$output_dir/kannada-nudi_${version_no}_amd64.deb"
+    package_path="$output_dir/kannada-nudi-keyboard_${version_no}_amd64.deb"
 
     if [[ ! -f "$package_path" ]]; then
         printf '%s\n' 'Package was not found:' >&2
@@ -139,13 +193,14 @@ create_package() {
         exit 1
     fi
 
-    printf '\n%s\n' 'Package written to:'
-    printf '%s\n' "$package_path"
+    step 'Package'
+    say "File:  $package_path ($(du -h "$package_path" | cut -f1))"
+    say "Needs: $(dpkg-deb -f "$package_path" Depends)"
 }
 
 install_package() {
     package_version=$(dpkg-parsechangelog -S Version)
-    package_path="$output_dir/kannada-nudi_${package_version}_amd64.deb"
+    package_path="$output_dir/kannada-nudi-keyboard_${package_version}_amd64.deb"
 
     if [[ ! -f "$package_path" ]]; then
         printf '%s\n' 'Could not find the Nudi Debian package.' >&2
@@ -153,9 +208,11 @@ install_package() {
         exit 1
     fi
 
-    if dpkg-query -W -f='${db:Status-Status}' kannada-nudi 2>/dev/null | grep -qx 'installed'; then
-        installed_version=$(dpkg-query -W -f='${Version}' kannada-nudi)
+    if dpkg-query -W -f='${db:Status-Status}' kannada-nudi-keyboard 2>/dev/null | grep -qx 'installed'; then
+        installed_version=$(dpkg-query -W -f='${Version}' kannada-nudi-keyboard)
         if dpkg --compare-versions "$installed_version" ge "$package_version"; then
+            say "Version $installed_version is already installed and stays as it is."
+            say 'To install this build instead, run: ./build-linux-package.sh reinstall'
             return 0
         fi
     fi
@@ -165,14 +222,12 @@ install_package() {
 }
 
 uninstall_package() {
-    printf '\n========================================\n'
-    printf '%s\n' 'Uninstalling Nudi'
-    printf '%s\n' '========================================'
+    step 'Uninstalling Nudi'
 
-    if dpkg-query -W -f='${db:Status-Status}' kannada-nudi 2>/dev/null | grep -qx 'installed'; then
-        run_as_root apt purge -y kannada-nudi
+    if dpkg-query -W -f='${db:Status-Status}' kannada-nudi-keyboard 2>/dev/null | grep -qx 'installed'; then
+        run_as_root apt purge -y kannada-nudi-keyboard
     else
-        printf '%s\n' 'kannada-nudi is not installed; nothing to uninstall.'
+        printf '%s\n' 'kannada-nudi-keyboard is not installed; nothing to uninstall.'
     fi
 
     if command -v ibus >/dev/null 2>&1; then
@@ -181,9 +236,7 @@ uninstall_package() {
 }
 
 clean_project() {
-    printf '\n========================================\n'
-    printf '%s\n' 'Cleaning generated files'
-    printf '%s\n' '========================================'
+    step 'Cleaning generated files'
 
     rm -rf -- "$build_dir" "$output_dir"
     printf '%s\n' 'Build and package output directories removed.'
@@ -201,9 +254,7 @@ reinstall_and_run() {
 }
 
 restart_ibus() {
-    printf '\n========================================\n'
-    printf '%s\n' 'Restarting IBus'
-    printf '%s\n' '========================================'
+    step 'Restarting IBus'
 
     ibus-daemon --panel disable --xim --daemonize --replace || true
 
@@ -226,7 +277,7 @@ wait_for_nudi() {
     local i=0
 
     while [[ "$i" -lt 20 ]]; do
-        if ibus list-engine 2>/dev/null | grep -q '[[:space:]]nudi[[:space:]]'; then
+        if ibus list-engine 2>/dev/null | grep -q '^[[:space:]]*nudi-keyboard[[:space:]]'; then
             printf '%s\n' 'Nudi engine registered successfully.'
             return 0
         fi
@@ -240,19 +291,17 @@ wait_for_nudi() {
 }
 
 activate_nudi() {
-    printf '\n========================================\n'
-    printf '%s\n' 'Activating Nudi'
-    printf '%s\n' '========================================'
+    step 'Activating Nudi'
 
     wait_for_nudi
 
-    ibus engine nudi
+    ibus engine nudi-keyboard
 
     local j=0
     while [[ "$j" -lt 10 ]]; do
         current_engine=$(ibus engine 2>/dev/null | tr -d '[:space:]' || true)
 
-        if [[ "$current_engine" == "nudi" ]]; then
+        if [[ "$current_engine" == "nudi-keyboard" ]]; then
             printf '%s\n' 'Nudi activated successfully.'
             return 0
         fi
@@ -274,20 +323,14 @@ build_and_run() {
     install_dependencies
     build_project
 
-    printf '\n========================================\n'
-    printf '%s\n' 'Running tests before packaging'
-    printf '%s\n' '========================================'
-
     run_tests
     create_package
     install_package
     restart_ibus
     activate_nudi
 
-    printf '\n========================================\n'
-    printf '%s\n' 'SUCCESS'
-    printf '%s\n' 'Nudi was built, tested, installed and activated.'
-    printf '%s\n' '========================================'
+    step 'Success'
+    say 'Nudi was built, tested, installed and activated.'
 }
 
 show_menu() {
@@ -344,6 +387,10 @@ case "${1:-}" in
         esac
         ;;
 
+    check)
+        install_dependencies
+        ;;
+
     build)
         install_dependencies
         build_project
@@ -378,7 +425,7 @@ case "${1:-}" in
         ;;
 
     --help|-h)
-        printf '%s\n' "Usage: $0 [build|run|test|package|uninstall|clean|reinstall]"
+        printf '%s\n' "Usage: $0 [check|build|run|test|package|uninstall|clean|reinstall]"
         printf '\n'
         printf '%s\n' 'Without arguments, an interactive menu is displayed.'
         exit 0
@@ -386,7 +433,7 @@ case "${1:-}" in
 
     *)
         printf '%s\n' "Unknown command: $1" >&2
-        printf '%s\n' "Usage: $0 [build|run|test|package|uninstall|clean|reinstall]" >&2
+        printf '%s\n' "Usage: $0 [check|build|run|test|package|uninstall|clean|reinstall]" >&2
         exit 1
         ;;
  esac

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component>
+  <name>com.kagapa.NudiKeyboard</name>
+  <description>Kannada Nudi input method maintained by Kannada Ganaka Prathistan</description>
+  <exec>/usr/libexec/kannada-nudi-keyboard/ibus-engine-nudi-keyboard</exec>
+  <version>1.0.1</version>
+  <author>Kannada Ganaka Prathistan (ಕನ್ನಡ ಗಣಕ ಪ್ರತಿಷ್ಠಾನ) and contributors</author>
+  <license>AGPL-3.0-only</license>
+  <engines>
+    <engine>
+      <name>nudi-keyboard</name>
+      <longname>Nudi Kannada Keyboard</longname>
+      <description>Kannada Nudi keyboard maintained by Kannada Ganaka Prathistan</description>
+      <language>kn</language>
+      <layout>us</layout>
+      <license>AGPL-3.0-only</license>
+      <rank>80</rank>
+    </engine>
+  </engines>
+</component>

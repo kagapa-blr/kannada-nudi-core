@@ -7,41 +7,36 @@ This guide explains how to download, install, enable, and use the Kannada Nudi k
 Go to the project's GitHub Releases page and download the package for your distribution. For example:
 
 ```sh
-kannada-nudi_1.0.0_amd64.deb
+kannada-nudi-keyboard_1.0.2_amd64.deb
 ```
 
 For Fedora and other RPM-based distributions, download the corresponding:
 
 ```sh
-kannada-nudi-1.0.0_x86_64.rpm
+kannada-nudi-keyboard-1.0.2_x86_64.rpm
 ```
 
 You can also use a local `.deb` file if you are testing a build on your machine.
 
 ## 2. Install the package
 
-If an older legacy package called `kannada-nudi` is still installed, remove it first:
+An older `kannada-nudi` package is replaced automatically, and the Nudi Kacheri
+Suite can stay installed. Install the downloaded file:
 
 ```sh
-sudo apt purge -y kannada-nudi
-```
-
-Then install the downloaded file:
-
-```sh
-sudo apt install ./kannada-nudi_1.0.0_amd64.deb
+sudo apt install ./kannada-nudi-keyboard_1.0.2_amd64.deb
 ```
 
 On Fedora or another RPM-based distribution:
 
 ```sh
-sudo dnf install ./kannada-nudi-1.0.0_x86_64.rpm
+sudo dnf install ./kannada-nudi-keyboard-1.0.2_x86_64.rpm
 ```
 
 If the file is in another folder, use the full path instead:
 
 ```sh
-sudo apt install /path/to/kannada-nudi_1.0.0_amd64.deb
+sudo apt install /path/to/kannada-nudi-keyboard_1.0.2_amd64.deb
 ```
 
 ## 3. Start or restart IBus
@@ -61,7 +56,7 @@ ibus restart
 Select Nudi in the current IBus session:
 
 ```sh
-ibus engine nudi
+ibus engine nudi-keyboard
 ```
 
 Check that the engine is available:
@@ -73,10 +68,13 @@ ibus list-engine | grep -i nudi
 You should see something like:
 
 ```text
-nudi - Nudi Kannada
+nudi-keyboard - Nudi Kannada Keyboard
 ```
 
 ## 4. Switch between Nudi and English
+
+Press **Ctrl+Space** in any application to switch between Kannada and English.
+Applications do not receive Ctrl+Space while the Nudi keyboard is selected.
 
 The built-in editor starts Nudi automatically. While the editor is focused,
 press **Win+Space** to switch between Nudi Kannada and the US English
@@ -101,8 +99,8 @@ ibus exit
 ```
 
 Runtime diagnostics are written to `~/.local/state/kannada-nudi/YYYY-MM-DD/`.
-Each desktop user has a separate `engine-UID.log` file; the logs record engine
-activity and key metadata, but not composed Kannada text.
+Each desktop user has a separate `engine-UID.log` file; the logs record starts and
+errors only, never the typed text.
 
 To inspect the latest log:
 
@@ -121,14 +119,18 @@ Then:
 
 1. Click the `+` button
 2. Choose `Kannada`
-3. Select `Nudi Kannada`
+3. Select `Nudi Kannada Keyboard`
 4. Confirm it is active
 
 You can switch keyboard layouts with the normal GNOME input-source switcher.
 
 ## 6. Start typing in Kannada
 
-Once `Nudi Kannada` is selected, you can type in Kannada in supported applications such as:
+Digits are typed in Kannada. Turn Scroll Lock on for 0–9, or use the number keypad.
+With Caps Lock on, letters are typed in English. The Help page of the editor shows
+the key chart.
+
+Once `Nudi Kannada Keyboard` is selected, you can type in Kannada in supported applications such as:
 
 - GTK applications
 - Qt applications
@@ -169,7 +171,7 @@ Then add it again from Settings → Keyboard → Input Sources.
 If it still does not appear, reinstall the package:
 
 ```sh
-sudo apt install --reinstall ./kannada-nudi_1.0.0_amd64.deb
+sudo apt install --reinstall ./kannada-nudi-keyboard_1.0.2_amd64.deb
 ibus-daemon --panel disable --xim --daemonize
 ```
 

@@ -1,4 +1,4 @@
-Name:           kannada-nudi
+Name:           kannada-nudi-keyboard
 Version:        %{nudi_version}
 Release:        1%{?dist}
 Summary:        Kannada Nudi Linux keyboard input method
@@ -19,10 +19,12 @@ Requires:       ibus-libs
 Requires:       hicolor-icon-theme
 Requires(post): gtk3
 Requires(postun): gtk3
+Obsoletes:      kannada-nudi < %{version}-%{release}
 
 %description
 A Kannada Nudi transliteration input method for Linux desktops using IBus.
-The package installs the IBus engine and an optional Kannada Nudi Editor. The
+It can be installed together with the Nudi Kacheri Suite, which has its own
+keyboard. The package installs the IBus engine and an optional Kannada Nudi Editor. The
 editor is not an autostart application and does not take ownership of the
 desktop IBus daemon during login.
 
@@ -44,12 +46,12 @@ ctest --test-dir build-rpm --output-on-failure
 
 %files
 %{_bindir}/nudi-editor
-%{_libexecdir}/ibus-engine-nudi
-%{_datadir}/ibus/component/com.kagapa.Nudi.xml
-%{_datadir}/applications/nudi.desktop
-%{_datadir}/icons/hicolor/48x48/apps/nudi.png
-%{_datadir}/icons/hicolor/64x64/apps/nudi.png
-%{_datadir}/icons/hicolor/128x128/apps/nudi.png
+%{_libexecdir}/kannada-nudi-keyboard/
+%{_datadir}/ibus/component/com.kagapa.NudiKeyboard.xml
+%{_datadir}/applications/kannada-nudi-keyboard.desktop
+%{_datadir}/icons/hicolor/48x48/apps/kannada-nudi-keyboard.png
+%{_datadir}/icons/hicolor/64x64/apps/kannada-nudi-keyboard.png
+%{_datadir}/icons/hicolor/128x128/apps/kannada-nudi-keyboard.png
 %doc README.md docs/USER_GUIDE.md docs/DEVELOPER_GUIDE.md docs/nudi-mapping-reference.txt
 %license LICENSE
 

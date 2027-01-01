@@ -1,4 +1,4 @@
-Source: kannada-nudi
+Source: kannada-nudi-keyboard
 Section: utils
 Priority: optional
 Maintainer: Nudi Linux contributors <kagapa@gmail.com>
@@ -7,12 +7,13 @@ Build-Depends: debhelper-compat (= 13), cmake, g++, libglib2.0-dev, libgtk-3-dev
 Standards-Version: 4.6.2
 Rules-Requires-Root: no
 
-Package: kannada-nudi
+Package: kannada-nudi-keyboard
 Architecture: amd64
 Depends: ${shlibs:Depends}, ${misc:Depends}, ibus
-Conflicts: ibus-nudi, kannada-nudi-linux-keyboard, nudi-kacheri-suite
-Replaces: ibus-nudi, kannada-nudi-linux-keyboard, nudi-kacheri-suite
-Breaks: ibus-nudi (<< 1.0.1-1), kannada-nudi-linux-keyboard (<< 1.0.1-1)
+Recommends: ibus-gtk3
+Conflicts: ibus-nudi, kannada-nudi, kannada-nudi-linux-keyboard
+Replaces: ibus-nudi, kannada-nudi, kannada-nudi-linux-keyboard
 Description: Kannada Nudi Linux keyboard input method
  A Kannada Nudi transliteration input method for Linux desktops using IBus.
- The package includes the IBus engine and an optional Kannada Nudi Editor.
+ The package includes the IBus engine and an optional Kannada Nudi Editor. It can
+ be installed together with the Nudi Kacheri Suite, which has its own keyboard.

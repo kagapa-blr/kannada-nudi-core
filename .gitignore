@@ -11,6 +11,7 @@
 # Debian packaging generated files
 /debian/.debhelper/
 /debian/kannada-nudi/
+/debian/kannada-nudi-keyboard/
 /debian/ibus-nudi/
 /debian/kannada-nudi-linux-keyboard/
 /debian/*debhelper.log

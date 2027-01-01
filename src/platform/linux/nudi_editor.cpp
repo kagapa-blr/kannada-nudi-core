@@ -1,7 +1,10 @@
+#include "nudi_engine.hpp"
+
 #include <gtk/gtk.h>
 
 #include <algorithm>
 #include <cctype>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -120,6 +123,9 @@ namespace
         }
         return "";
     }
+
+    // The engine of this package. The one of the Nudi Kacheri Suite is "nudi".
+    constexpr const char *nudi_engine_name = "nudi-keyboard";
 
     int &editor_window_count()
     {
@@ -481,6 +487,27 @@ namespace
         return tab;
     }
 
+    // What each key types, asked from the typing rules themselves.
+    std::string key_chart()
+    {
+        const auto typed = [](char character)
+        {
+            return nudi::Engine().press(nudi::key_from_character(character)).insert;
+        };
+
+        std::string chart;
+        for (const char *row : {"qwertyuiop", "asdghjkl", "zxcvbnm"})
+        {
+            for (const char *key = row; *key != '\0'; ++key)
+            {
+                const char shifted = static_cast<char>(*key - 'a' + 'A');
+                chart += std::string("  ") + *key + " " + typed(*key) + "  " +
+                         shifted + " " + typed(shifted) + "\n";
+            }
+        }
+        return chart + u8"  k f k = ಕ್ಕ\n";
+    }
+
     Editor *create_help_tab(Editor *app)
     {
         if (app->help_tab != nullptr)
@@ -506,13 +533,14 @@ namespace
         gtk_text_view_set_top_margin(GTK_TEXT_VIEW(tab->view), 14);
         gtk_text_view_set_bottom_margin(GTK_TEXT_VIEW(tab->view), 14);
 
-        const char *help_text =
+        const std::string help_text = std::string(
             "Kannada Nudi Editor\n"
             "================\n\n"
             "A Kannada Nudi keyboard and text editor for Ubuntu.\n\n"
             "Keyboard engine\n"
             "• Type using the Nudi keyboard mappings.\n"
             "• Use Space to commit the current composition.\n"
+            "• Press Ctrl+Space to switch between Kannada and English.\n"
             "• Use Ctrl + mouse wheel or View > Zoom to change text size.\n\n"
             "Editor\n"
             "• File > New creates a new tab.\n"
@@ -520,10 +548,11 @@ namespace
             "• File > Save saves the active tab.\n"
             "• Edit > Find searches the active document.\n\n"
             "Developed and maintained by Kagapa\n"
-            "Support: kagapa@gmail.com\n";
+            "Support: kagapa@gmail.com\n\n"
+            "Key chart (key, with Shift)\n") + key_chart();
         gtk_text_buffer_set_text(
             gtk_text_view_get_buffer(GTK_TEXT_VIEW(tab->view)),
-            help_text,
+            help_text.c_str(),
             -1);
 
         GtkWidget *scrolled = gtk_scrolled_window_new(nullptr, nullptr);
@@ -1209,7 +1238,10 @@ namespace
         const bool super =
             (event->state & (GDK_SUPER_MASK | GDK_MOD4_MASK)) != 0;
 
-        if (super && event->keyval == GDK_KEY_space && !control && !alternate)
+        // Ctrl+Space belongs to the Nudi engine. Only when Win+Space has selected the
+        // English keyboard of the system, the editor has to bring Nudi back itself.
+        const bool is_switch_back = control && !super && !workspace(editor)->nudi_enabled;
+        if (event->keyval == GDK_KEY_space && !alternate && ((super && !control) || is_switch_back))
         {
             on_toggle_engine(nullptr, editor);
             return TRUE;
@@ -1332,7 +1364,15 @@ namespace
             return false;
         }
 
-        return output.find("nudi") != std::string::npos;
+        // One engine a line: "  nudi-keyboard - Nudi Kannada Keyboard"
+        std::istringstream lines(output);
+        std::string line;
+        while (std::getline(lines, line))
+        {
+            if (trim_copy(line).rfind(std::string(nudi_engine_name) + " ", 0) == 0)
+                return true;
+        }
+        return false;
     }
 
     bool is_active_engine(const std::string &engine)
@@ -1346,7 +1386,7 @@ namespace
 
     bool is_active_engine_nudi()
     {
-        return is_active_engine("nudi");
+        return is_active_engine(nudi_engine_name);
     }
 
     void save_previous_ibus_engine()
@@ -1358,7 +1398,7 @@ namespace
         if (run_ibus_command("ibus engine", &active_engine))
         {
             active_engine = trim_copy(active_engine);
-            if (!active_engine.empty() && active_engine != "nudi")
+            if (!active_engine.empty() && active_engine != nudi_engine_name)
             {
                 previous_ibus_engine() = active_engine;
             }
@@ -1427,7 +1467,7 @@ namespace
 
         for (int attempt = 0; attempt < 20 && !is_active_engine_nudi(); ++attempt)
         {
-            run_ibus_command("ibus engine nudi");
+            run_ibus_command(std::string("ibus engine ") + nudi_engine_name);
             if (!is_active_engine_nudi())
                 g_usleep(250000);
         }
@@ -1608,12 +1648,12 @@ namespace
         // The desktop entry supplies the themed icon after installation. Set
         // it explicitly as well, then use the installed file as a fallback
         // for desktops that have not refreshed their icon theme cache yet.
-        gtk_window_set_icon_name(GTK_WINDOW(window), "nudi");
-        gtk_window_set_default_icon_name("nudi");
+        gtk_window_set_icon_name(GTK_WINDOW(window), "kannada-nudi-keyboard");
+        gtk_window_set_default_icon_name("kannada-nudi-keyboard");
 
         const gchar *prefixes[] = {
-            "/usr/share/icons/hicolor/128x128/apps/nudi.png",
-            "/usr/local/share/icons/hicolor/128x128/apps/nudi.png",
+            "/usr/share/icons/hicolor/128x128/apps/kannada-nudi-keyboard.png",
+            "/usr/local/share/icons/hicolor/128x128/apps/kannada-nudi-keyboard.png",
             "resources/icons/nudi.png",
             nullptr};
 

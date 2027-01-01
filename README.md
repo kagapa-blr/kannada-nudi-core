@@ -1,8 +1,12 @@
-# Kannada Nudi Linux Keyboard
+# Kannada Nudi Keyboard
 
-This project brings the Kannada Nudi keyboard to Ubuntu through IBus. Once
-installed, it works as a normal desktop input method in supported GTK and Qt
-applications.
+The Nudi keyboard in C++ for Windows and Linux. All systems use the same typing
+rules (`src/core`), which follow the original Windows script. On Linux it works as
+a normal IBus input method in GTK and Qt applications.
+
+It can be installed together with the
+[Nudi Kacheri Suite](https://github.com/kagapa-blr/Nudi-Kacheri-Suite), which has
+its own copy of the keyboard.
 
 ## License
 
@@ -14,27 +18,21 @@ publication requirements.
 
 1. Open the latest GitHub Release.
 2. Download the package for your distribution:
-	- Debian, Ubuntu, and Linux Mint: `kannada-nudi_1.0.0_amd64.deb`
-	- Fedora and other RPM-based distributions: `kannada-nudi-1.0.0_x86_64.rpm`
-3. If an older `kannada-nudi` package is still installed, remove it first:
+	- Debian, Ubuntu, and Linux Mint: `kannada-nudi-keyboard_1.0.2_amd64.deb`
+	- Fedora and other RPM-based distributions: `kannada-nudi-keyboard-1.0.2_x86_64.rpm`
+3. Install it. An older `kannada-nudi` package is replaced automatically:
 
 ```sh
-sudo apt purge -y kannada-nudi
-```
-
-4. Install it:
-
-```sh
-sudo apt install ./kannada-nudi_1.0.0_amd64.deb
+sudo apt install ./kannada-nudi-keyboard_1.0.2_amd64.deb
 ```
 
 On Fedora or another RPM-based distribution, install the RPM with:
 
 ```sh
-sudo dnf install ./kannada-nudi-1.0.0_x86_64.rpm
+sudo dnf install ./kannada-nudi-keyboard-1.0.2_x86_64.rpm
 ```
 
-5. Ensure the user IBus daemon is running:
+4. Ensure the user IBus daemon is running:
 
 ```sh
 ibus-daemon --panel disable --xim --daemonize
@@ -49,10 +47,10 @@ ibus restart
 Select Nudi in the current IBus session:
 
 ```sh
-ibus engine nudi
+ibus engine nudi-keyboard
 ```
 
-6. Confirm the engine is available:
+5. Confirm the engine is available:
 
 ```sh
 ibus list-engine | grep -i nudi
@@ -61,10 +59,13 @@ ibus list-engine | grep -i nudi
 You should see output similar to:
 
 ```text
-nudi - Nudi Kannada
+nudi-keyboard - Nudi Kannada Keyboard
 ```
 
 ## Switch between Nudi and English
+
+On Linux, press **Ctrl+Space** in any application to switch between Kannada and
+English. On Windows, press **Win+Space**.
 
 The Nudi Editor starts Nudi automatically. While the editor is focused, press
 **Win+Space** to switch between Nudi Kannada and the US English keyboard.
@@ -82,7 +83,7 @@ To select Nudi manually outside the editor:
 
 ```sh
 ibus-daemon --panel disable --xim --daemonize
-ibus engine nudi
+ibus engine nudi-keyboard
 ```
 
 To select US English manually:
@@ -99,8 +100,8 @@ ibus exit
 
 Runtime diagnostics are written to the per-user XDG state directory at
 `~/.local/state/kannada-nudi/YYYY-MM-DD/`. Each desktop user has a separate
-`engine-UID.log` file; the logs record engine activity and key metadata, but
-not composed Kannada text.
+`engine-UID.log` file; the logs record starts and errors only, never
+the typed text.
 
 To inspect the latest log:
 
@@ -119,7 +120,7 @@ Then:
 
 1. Click the `+` button
 2. Choose `Kannada`
-3. Select `Nudi Kannada`
+3. Select `Nudi Kannada Keyboard`
 4. Start typing in Kannada
 
 This works in supported Linux apps as a standard IBus input method.
@@ -153,7 +154,7 @@ Do not run the editor with `sudo`; IBus belongs to the logged-in desktop user.
 If you are testing a local build instead of a GitHub release, install it the same way:
 
 ```sh
-sudo apt install ./kannada-nudi_1.0.0_amd64.deb
+sudo apt install ./kannada-nudi-keyboard_1.0.2_amd64.deb
 ibus-daemon --panel disable --xim --daemonize
 ```
 
@@ -184,6 +185,7 @@ sudo apt install build-essential cmake debhelper-compat \
 The script also supports the following development commands:
 
 ```sh
+./build-linux-package.sh check      # show the tools and libraries with versions
 ./build-linux-package.sh test       # build from the current tree and run CTest
 ./build-linux-package.sh clean      # remove build/ and output/
 ./build-linux-package.sh uninstall  # purge the installed Debian package
@@ -193,18 +195,41 @@ The script also supports the following development commands:
 The `test` command runs every test registered with CTest, including the
 composer tests and the IBus registration contract check.
 
-On Windows, use PowerShell to build and test the console executable:
+On Windows, use PowerShell. Any Visual Studio with the C++ tools will do:
 
 ```powershell
-.\build-windows.ps1 -Configuration Release -Clean
+.\build-windows.ps1                # build, test and package
+.\build-windows.ps1 -Clean         # the same from the beginning
+.\build-windows.ps1 -Check         # only show the tools and libraries with versions
 ```
 
-The Windows script writes `build-artifacts/kannada-nudi-windows-Release.zip`,
-containing `nudi-windows.exe` and the Windows composer test executable.
+The script runs the tests and writes
+`build-artifacts/kannada-nudi-keyboard-windows-x64.zip` with `nudi-keyboard.exe`.
+Close a keyboard that runs from `build-windows` before you build again.
 
-`win-nudi-keyboard.ahk` remains the behavior reference. The Linux port currently
-covers the base consonants, independent vowels, vowel signs, virama/conjunct
-composition, backspace, separator handling, lock-key layers, Kannada digits,
-special signs, and the main conjunct forms. The remaining context-sensitive
-shifted `f` variants and special `x` sequences should be ported as focused
-tests before declaring full parity.
+All tools and libraries are listed in the
+[developer guide](docs/DEVELOPER_GUIDE.md#tools-and-libraries).
+
+## Windows
+
+Start `nudi-keyboard.exe`. It needs no installation and types Kannada in every
+application.
+
+- **Win+Space** switches between Kannada and English.
+- Click the Nudi icon in the notification area for the key chart, right-click it
+  for the menu. The icon is grey while you type in English.
+- `nudi-keyboard.exe --show` opens the key chart at the start.
+
+## Typing
+
+| Keys | Text |
+| --- | --- |
+| `krfnAqk` | ಕರ್ನಾಟಕ |
+| `k f k` | ಕ್ಕ |
+| `r f y`, `r F y` | ರ್ಯ, ರ‍್ಯ |
+| `r X`, `L X`, `s X` | ಱ, ೞ, ಽ |
+| `1 2 3` | ೧೨೩ |
+| `1 2 3` with Scroll Lock | 123 |
+| Letters with Caps Lock | English letters |
+
+The full list is in [docs/nudi-mapping-reference.txt](docs/nudi-mapping-reference.txt).

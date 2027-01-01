@@ -30,11 +30,11 @@ editor window closes, it restores the engine that was active before Nudi; it
 does not stop the shared IBus daemon. The standalone IBus engine is otherwise
 started by the user's IBus session on demand.
 
-The Debian package declares conflicts/replacements for legacy Nudi packages,
-including `nudi-kacheri-suite`, so apt removes an old package that owns the
-same IBus executable during migration. The `build-linux-package.sh` installer
-upgrades an older `kannada-nudi` version noninteractively and skips installation
-when the same or a newer version is already present.
+The package is called `kannada-nudi-keyboard`. Its engine (`nudi-keyboard`) and all its
+files have other names than the keyboard inside the Nudi Kacheri Suite, so both can be
+installed together. It replaces the older packages `kannada-nudi`, `ibus-nudi` and
+`kannada-nudi-linux-keyboard`. The `build-linux-package.sh` installer upgrades an older
+version and skips the installation when the same or a newer version is present.
 
 Engine diagnostics use the XDG state directory:
 
@@ -71,10 +71,10 @@ On Fedora or in a Fedora container, install `rpm-build`, CMake, the GTK/IBus
 development packages, and `rpmlint`, then run:
 
 ```sh
-rpmbuild -bb --define "nudi_version 1.0.0" packaging/kannada-nudi.spec
-rpmlint ~/rpmbuild/RPMS/*/kannada-nudi-1.0.0-*.rpm
-rpm -qip ~/rpmbuild/RPMS/*/kannada-nudi-1.0.0-*.rpm
-rpm -qlp ~/rpmbuild/RPMS/*/kannada-nudi-1.0.0-*.rpm
+rpmbuild -bb --define "nudi_version 1.0.2" packaging/kannada-nudi-keyboard.spec
+rpmlint ~/rpmbuild/RPMS/*/kannada-nudi-keyboard-1.0.2-*.rpm
+rpm -qip ~/rpmbuild/RPMS/*/kannada-nudi-keyboard-1.0.2-*.rpm
+rpm -qlp ~/rpmbuild/RPMS/*/kannada-nudi-keyboard-1.0.2-*.rpm
 ```
 
 The spec runs CTest during `%check`, declares runtime dependencies, includes

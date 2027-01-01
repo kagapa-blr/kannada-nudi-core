@@ -2,7 +2,7 @@
 Name=Kannada Nudi Editor
 Comment=Kannada Nudi keyboard and editor
 Exec=/usr/bin/nudi-editor
-Icon=nudi
+Icon=kannada-nudi-keyboard
 Terminal=false
 Type=Application
 Categories=Utility;Education;TextEditor;

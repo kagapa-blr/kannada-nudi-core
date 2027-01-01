@@ -2,7 +2,6 @@
 
 #include <ibus.h>
 
-#include <cctype>
 #include <ctime>
 #include <fstream>
 #include <iomanip>
@@ -14,10 +13,20 @@
 
 #include <unistd.h>
 
+// The engine of the office suite and the one of the keyboard package are built from this
+// file with different names, so both can be installed at the same time.
+#ifndef NUDI_ENGINE_NAME
+#define NUDI_ENGINE_NAME "nudi"
+#endif
+#ifndef NUDI_COMPONENT_FILE
+#define NUDI_COMPONENT_FILE "com.kagapa.Nudi.xml"
+#endif
+
 typedef struct _NudiEngine
 {
     IBusEngine parent;
     nudi::Composer *composer;
+    gboolean scroll_lock;
 } NudiEngine;
 
 typedef struct _NudiEngineClass
@@ -121,11 +130,11 @@ namespace
         }
 
         static const char *candidates[] = {
-            "/usr/share/ibus/component/com.kagapa.Nudi.xml",
-            "/usr/local/share/ibus/component/com.kagapa.Nudi.xml",
+            "/usr/share/ibus/component/" NUDI_COMPONENT_FILE,
+            "/usr/local/share/ibus/component/" NUDI_COMPONENT_FILE,
 
             // Useful while running directly from the build directory.
-            "./com.kagapa.Nudi.xml",
+            "./" NUDI_COMPONENT_FILE,
 
             nullptr};
 
@@ -195,13 +204,14 @@ namespace
                     value.c_str(),
                     -1));
 
-        ibus_engine_update_preedit_text(
+        // The text object is floating: the call takes it over. A click or a change of
+        // window gives the word to the application instead of losing it.
+        ibus_engine_update_preedit_text_with_mode(
             IBUS_ENGINE(engine),
             text,
             cursor_position,
-            !value.empty());
-
-        g_object_unref(text);
+            !value.empty(),
+            IBUS_ENGINE_PREEDIT_COMMIT);
     }
 
     // ============================================================
@@ -225,8 +235,15 @@ namespace
         ibus_engine_commit_text(
             ibus_engine,
             text);
+    }
 
-        g_object_unref(text);
+    // Gives finished text to the application and shows what is still being typed.
+    void finish_word(
+        NudiEngine *engine,
+        const std::string &value)
+    {
+        commit_text(IBUS_ENGINE(engine), value);
+        update_preedit(engine);
     }
 
     // ============================================================
@@ -250,8 +267,6 @@ namespace
 
         update_preedit(engine);
 
-        log_event("reset");
-
         IBusEngineClass *parent_class =
             IBUS_ENGINE_CLASS(
                 nudi_engine_parent_class);
@@ -266,270 +281,133 @@ namespace
     // Process key event
     // ============================================================
 
+    // Ctrl+Space switches between Kannada and English. IBus can use one engine for each
+    // window, and the switch counts for all of them.
+    bool is_kannada = true;
+    bool is_switch_key_down = false; // a key that is held down must not switch again
+
+    bool is_switch_key(guint keyval, guint state)
+    {
+        constexpr guint modifiers =
+            IBUS_SHIFT_MASK | IBUS_CONTROL_MASK | IBUS_MOD1_MASK |
+            IBUS_MOD4_MASK | IBUS_SUPER_MASK;
+        return keyval == IBUS_KEY_space && (state & modifiers) == IBUS_CONTROL_MASK;
+    }
+
+    bool is_modifier_key(guint keyval)
+    {
+        return (keyval >= IBUS_KEY_Shift_L && keyval <= IBUS_KEY_Hyper_R) ||
+               (keyval >= IBUS_KEY_ISO_Lock && keyval <= IBUS_KEY_ISO_Last_Group_Lock) ||
+               keyval == IBUS_KEY_Mode_switch ||
+               keyval == IBUS_KEY_Num_Lock ||
+               keyval == IBUS_KEY_Scroll_Lock;
+    }
+
     static gboolean nudi_engine_process_key_event(
         IBusEngine *ibus_engine,
         guint keyval,
-        guint keycode,
+        guint /* keycode */,
         guint state)
     {
         NudiEngine *engine =
-            reinterpret_cast<NudiEngine *>(
-                ibus_engine);
+            reinterpret_cast<NudiEngine *>(ibus_engine);
 
-        if (engine == nullptr ||
-            engine->composer == nullptr)
-        {
+        if (engine->composer == nullptr)
             return FALSE;
-        }
-
-        // ========================================================
-        // Ignore key release events
-        // ========================================================
 
         if ((state & IBUS_RELEASE_MASK) != 0)
         {
+            if (keyval == IBUS_KEY_space)
+                is_switch_key_down = false;
             return FALSE;
         }
 
-        // ========================================================
-        // Modifier states
-        // ========================================================
-
-        const bool shifted =
-            (state & IBUS_SHIFT_MASK) != 0;
-
-        const bool caps_lock =
-            (state & IBUS_LOCK_MASK) != 0;
-
-        const bool alt =
-            (state & IBUS_MOD1_MASK) != 0;
-
-        const bool num_lock =
-            (state & IBUS_MOD2_MASK) != 0;
-
-        const bool scroll_lock =
-            (state & IBUS_MOD3_MASK) != 0;
-
-        // ========================================================
-        // Ignore Control / Super combinations
-        // ========================================================
-
-        const guint blocked =
-            IBUS_CONTROL_MASK |
-            IBUS_SUPER_MASK;
-
-        if ((state & blocked) != 0)
+        if (is_switch_key(keyval, state))
         {
-            return FALSE;
-        }
-
-        // ========================================================
-        // Alt handling
-        //
-        // The Composer currently only supports Alt for its
-        // Caps+Shift special mappings.
-        //
-        // Everything else goes to the application.
-        // ========================================================
-
-        if (
-            alt &&
-            !(caps_lock && shifted))
-        {
-            return FALSE;
-        }
-
-        // ========================================================
-        // Let lock-key events pass through.
-        //
-        // We use their state but do not compose them.
-        // ========================================================
-
-        if (
-            keyval == IBUS_KEY_Caps_Lock ||
-            keyval == IBUS_KEY_Num_Lock ||
-            keyval == IBUS_KEY_Scroll_Lock)
-        {
-            return FALSE;
-        }
-
-        // ========================================================
-        // Backspace
-        // ========================================================
-
-        if (keyval == IBUS_KEY_BackSpace)
-        {
-
-            if (!engine->composer->backspace())
+            if (!is_switch_key_down)
             {
-                return FALSE;
+                finish_word(engine, engine->composer->flush());
+                is_kannada = !is_kannada;
             }
-
-            update_preedit(engine);
-
+            is_switch_key_down = true;
             return TRUE;
         }
+        is_switch_key_down = false;
 
-        // ========================================================
-        // Delete
-        // ========================================================
+        // IBus has no reliable state for Scroll Lock, so its key is followed.
+        if (keyval == IBUS_KEY_Scroll_Lock)
+            engine->scroll_lock = !engine->scroll_lock;
 
-        if (keyval == IBUS_KEY_Delete)
+        // Modifier and lock keys alone change nothing in the word.
+        if (!is_kannada || is_modifier_key(keyval))
+            return FALSE;
+
+        nudi::Composer &composer = *engine->composer;
+
+        const bool is_shortcut =
+            (state & (IBUS_CONTROL_MASK | IBUS_SUPER_MASK | IBUS_MOD4_MASK)) != 0;
+
+        if (!is_shortcut && !composer.empty())
         {
-
-            if (engine->composer->empty())
+            if (keyval == IBUS_KEY_BackSpace)
             {
-                return FALSE;
-            }
-
-            engine->composer->reset();
-
-            update_preedit(engine);
-
-            log_event("delete_preedit");
-
-            return TRUE;
-        }
-
-        // ========================================================
-        // Escape
-        //
-        // Cancel current composition.
-        // ========================================================
-
-        if (keyval == IBUS_KEY_Escape)
-        {
-
-            if (engine->composer->empty())
-            {
-                return FALSE;
-            }
-
-            engine->composer->reset();
-
-            update_preedit(engine);
-
-            log_event("escape_cancel");
-
-            return TRUE;
-        }
-
-        // ========================================================
-        // Commit on separator keys
-        // ========================================================
-
-        const bool is_space =
-            keyval == IBUS_KEY_space;
-
-        const bool is_return =
-            keyval == IBUS_KEY_Return;
-
-        const bool is_kp_enter =
-            keyval == IBUS_KEY_KP_Enter;
-
-        const bool is_tab =
-            keyval == IBUS_KEY_Tab;
-
-        if (
-            is_space ||
-            is_return ||
-            is_kp_enter ||
-            is_tab)
-        {
-            if (!engine->composer->empty())
-            {
-
-                const std::string value =
-                    engine->composer->separator();
-
-                if (!value.empty())
-                {
-                    commit_text(
-                        ibus_engine,
-                        value);
-
-                    log_event(
-                        "commit_separator length=" +
-                        std::to_string(value.size()));
-                }
-
+                composer.backspace();
                 update_preedit(engine);
+                return TRUE;
             }
 
-            // Return FALSE so the original separator
-            // reaches the application.
+            if (keyval == IBUS_KEY_Delete || keyval == IBUS_KEY_Escape)
+            {
+                composer.reset();
+                update_preedit(engine);
+                return TRUE;
+            }
+        }
+
+        // The key itself still reaches the application after the word.
+        if (!is_shortcut &&
+            (keyval == IBUS_KEY_space ||
+             keyval == IBUS_KEY_Return ||
+             keyval == IBUS_KEY_KP_Enter ||
+             keyval == IBUS_KEY_Tab))
+        {
+            finish_word(engine, composer.end_word());
             return FALSE;
         }
 
-        // ========================================================
-        // Only process printable ASCII keys.
-        //
-        // Nudi Composer currently works on ASCII key values.
-        // ========================================================
-
-        if (
-            keyval < 0x20 ||
-            keyval > 0x7e)
+        // Shortcuts, cursor keys and the keypad: keep the word, then let the application act.
+        if (is_shortcut || keyval <= 0x20 || keyval > 0x7e)
         {
+            finish_word(engine, composer.flush());
             return FALSE;
         }
 
-        // ========================================================
-        // Convert ASCII key to lowercase.
-        //
-        // Shift state is passed separately to Composer.
-        //
-        // Example:
-        //
-        // physical 'K' with Shift
-        //
-        // key = 'k'
-        // shifted = true
-        //
-        // ========================================================
+        nudi::Key key = nudi::key_from_character(static_cast<char>(keyval));
+        key.shift = (state & IBUS_SHIFT_MASK) != 0;
+        key.caps_lock = (state & IBUS_LOCK_MASK) != 0;
+        key.scroll_lock = engine->scroll_lock;
+        key.alt = (state & IBUS_MOD1_MASK) != 0;
 
-        const char key =
-            static_cast<char>(
-                g_ascii_tolower(
-                    static_cast<gchar>(keyval)));
+        const nudi::Composer::Result result = composer.press(key);
+        finish_word(engine, result.commit);
+        return result.handled ? TRUE : FALSE;
+    }
 
-        // ========================================================
-        // Feed Composer
-        // ========================================================
+    // ============================================================
+    // Focus
+    // ============================================================
 
-        const std::string committed =
-            engine->composer->feed(
-                key,
-                shifted,
-                caps_lock,
-                scroll_lock,
-                num_lock,
-                alt);
+    // IBus has already given the word to the application (IBUS_ENGINE_PREEDIT_COMMIT).
+    static void nudi_engine_focus_out(
+        IBusEngine *ibus_engine)
+    {
+        reinterpret_cast<NudiEngine *>(ibus_engine)->composer->reset();
 
-        // ========================================================
-        // Commit completed text
-        // ========================================================
+        IBusEngineClass *parent_class =
+            IBUS_ENGINE_CLASS(nudi_engine_parent_class);
 
-        if (!committed.empty())
-        {
-
-            commit_text(
-                ibus_engine,
-                committed);
-
-            log_event(
-                "commit length=" +
-                std::to_string(
-                    committed.size()));
-        }
-
-        // ========================================================
-        // Update preedit
-        // ========================================================
-
-        update_preedit(engine);
-
-        return TRUE;
+        if (parent_class->focus_out != nullptr)
+            parent_class->focus_out(ibus_engine);
     }
 
     // ============================================================
@@ -567,11 +445,7 @@ namespace
         engine->composer =
             new nudi::Composer();
 
-        if (g_strcmp0(g_getenv("NUDI_DEFAULT_VOWEL"), "virama") == 0)
-        {
-            engine->composer->set_default_vowel(
-                nudi::Composer::DefaultVowel::Virama);
-        }
+        engine->scroll_lock = FALSE;
 
         log_event("engine_initialized");
     }
@@ -591,6 +465,9 @@ namespace
 
         engine_class->reset =
             nudi_engine_reset;
+
+        engine_class->focus_out =
+            nudi_engine_focus_out;
 
         GObjectClass *object_class =
             G_OBJECT_CLASS(klass);
@@ -669,16 +546,16 @@ int main()
     }
 
     // ========================================================
-    // Register "nudi" engine
+    // Register the engine
     // ========================================================
 
     ibus_factory_add_engine(
         factory,
-        "nudi",
+        NUDI_ENGINE_NAME,
         nudi_engine_get_type());
 
     log_event(
-        "engine_registered name=nudi");
+        "engine_registered name=" NUDI_ENGINE_NAME);
 
     // ========================================================
     // Enter IBus main loop

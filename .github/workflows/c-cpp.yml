@@ -73,7 +73,7 @@ jobs:
           author_email="${GITHUB_ACTOR:-github-actions[bot]}@users.noreply.github.com"
 
           {
-            printf '%s\n' "kannada-nudi (${debian_version}) unstable; urgency=medium"
+            printf '%s\n' "kannada-nudi-keyboard (${debian_version}) unstable; urgency=medium"
             printf '\n'
             printf '  * Release %s.\n' "$next_tag"
             printf '\n'
@@ -94,21 +94,22 @@ jobs:
         env:
           RELEASE_VERSION: ${{ steps.version.outputs.semantic_version }}
         run: |
-          sed -i -E "s/(project\(kannada-nudi VERSION )[0-9]+\.[0-9]+\.[0-9]+/\1${RELEASE_VERSION}/" CMakeLists.txt
-          sed -i -E "s#(<version>)[0-9]+\.[0-9]+\.[0-9]+(</version>)#\1${RELEASE_VERSION}\2#" com.kagapa.Nudi.xml
+          sed -i -E "s/(project\(kannada-nudi-keyboard VERSION )[0-9]+\.[0-9]+\.[0-9]+/\1${RELEASE_VERSION}/" CMakeLists.txt
+          sed -i -E "s#(<version>)[0-9]+\.[0-9]+\.[0-9]+(</version>)#\1${RELEASE_VERSION}\2#" com.kagapa.Nudi.xml com.kagapa.NudiKeyboard.xml
 
-          grep -q "project(kannada-nudi VERSION ${RELEASE_VERSION}" CMakeLists.txt
+          grep -q "project(kannada-nudi-keyboard VERSION ${RELEASE_VERSION}" CMakeLists.txt
           grep -q "<version>${RELEASE_VERSION}</version>" com.kagapa.Nudi.xml
+          grep -q "<version>${RELEASE_VERSION}</version>" com.kagapa.NudiKeyboard.xml
           dpkg-parsechangelog -S Version | grep -qx "$RELEASE_VERSION"
 
       - name: Build Debian package
         shell: bash
         run: |
           dpkg-buildpackage -us -uc -b
-          package_path="../kannada-nudi_${{ steps.version.outputs.debian_version }}_amd64.deb"
+          package_path="../kannada-nudi-keyboard_${{ steps.version.outputs.debian_version }}_amd64.deb"
           test -f "$package_path"
           mkdir -p build-artifacts
-          cp "$package_path" "build-artifacts/kannada-nudi_${{ steps.version.outputs.semantic_version }}_amd64.deb"
+          cp "$package_path" "build-artifacts/kannada-nudi-keyboard_${{ steps.version.outputs.semantic_version }}_amd64.deb"
           ls -lh build-artifacts
 
       - name: Create corresponding source archive
@@ -117,11 +118,11 @@ jobs:
           RELEASE_VERSION: ${{ steps.version.outputs.semantic_version }}
         run: |
           workspace_dir="${GITHUB_WORKSPACE##*/}"
-          archive_name="kannada-nudi-${RELEASE_VERSION}.tar.gz"
+          archive_name="kannada-nudi-keyboard-${RELEASE_VERSION}.tar.gz"
           tmp_archive="/tmp/${archive_name}"
 
           tar -czf "$tmp_archive" \
-            --transform="s,^${workspace_dir},kannada-nudi-${RELEASE_VERSION}," \
+            --transform="s,^${workspace_dir},kannada-nudi-keyboard-${RELEASE_VERSION}," \
             --exclude-vcs \
             --exclude="${workspace_dir}/build" \
             --exclude="${workspace_dir}/build-artifacts" \
@@ -131,7 +132,7 @@ jobs:
             --exclude="${workspace_dir}/debian/*.debhelper.log" \
             --exclude="${workspace_dir}/debian/files" \
             --exclude="${workspace_dir}/debian/*.substvars" \
-            --exclude="${workspace_dir}/debian/kannada-nudi" \
+            --exclude="${workspace_dir}/debian/kannada-nudi-keyboard" \
             --exclude="${workspace_dir}/debian/ibus-nudi" \
             --exclude="${workspace_dir}/debian/kannada-nudi-linux-keyboard" \
             -C .. \
@@ -144,14 +145,14 @@ jobs:
       - name: Upload Debian artifact
         uses: actions/upload-artifact@v5
         with:
-          name: kannada-nudi-deb
+          name: kannada-nudi-keyboard-deb
           path: build-artifacts/*.deb
           if-no-files-found: error
 
       - name: Upload source artifact
         uses: actions/upload-artifact@v5
         with:
-          name: kannada-nudi-source
+          name: kannada-nudi-keyboard-source
           path: build-artifacts/*.tar.gz
           if-no-files-found: error
 
@@ -179,7 +180,7 @@ jobs:
       - name: Download prepared source archive
         uses: actions/download-artifact@v5
         with:
-          name: kannada-nudi-source
+          name: kannada-nudi-keyboard-source
           path: source-artifact
 
       - name: Build RPM package
@@ -190,27 +191,27 @@ jobs:
           sourcedir=$(rpm --eval '%{_sourcedir}')
           mkdir -p "$sourcedir"
 
-          archive_file=$(find source-artifact -type f -name "kannada-nudi-${RELEASE_VERSION}.tar.gz" -print -quit)
+          archive_file=$(find source-artifact -type f -name "kannada-nudi-keyboard-${RELEASE_VERSION}.tar.gz" -print -quit)
           test -n "$archive_file"
-          cp "$archive_file" "${sourcedir}/kannada-nudi-${RELEASE_VERSION}.tar.gz"
+          cp "$archive_file" "${sourcedir}/kannada-nudi-keyboard-${RELEASE_VERSION}.tar.gz"
 
           rpmbuild -bb \
             --define "nudi_version ${RELEASE_VERSION}" \
-            "$GITHUB_WORKSPACE/packaging/kannada-nudi.spec"
+            "$GITHUB_WORKSPACE/packaging/kannada-nudi-keyboard.spec"
 
           mkdir -p build-artifacts
           rpm_path=$(find "$(rpm --eval '%{_rpmdir}')" \
             -type f \
-            -name "kannada-nudi-${RELEASE_VERSION}-*.rpm" \
+            -name "kannada-nudi-keyboard-${RELEASE_VERSION}-*.rpm" \
             -print -quit)
           test -n "$rpm_path"
           cp "$rpm_path" \
-            "build-artifacts/kannada-nudi-${RELEASE_VERSION}_x86_64.rpm"
+            "build-artifacts/kannada-nudi-keyboard-${RELEASE_VERSION}_x86_64.rpm"
 
       - name: Upload RPM artifact
         uses: actions/upload-artifact@v5
         with:
-          name: kannada-nudi-rpm
+          name: kannada-nudi-keyboard-rpm
           path: build-artifacts/*.rpm
           if-no-files-found: error
 
@@ -230,7 +231,7 @@ jobs:
       - name: Upload Windows artifact
         uses: actions/upload-artifact@v5
         with:
-          name: kannada-nudi-windows
+          name: kannada-nudi-keyboard-windows
           path: build-artifacts/*.zip
           if-no-files-found: error
 
@@ -249,25 +250,25 @@ jobs:
       - name: Download Debian artifact
         uses: actions/download-artifact@v5
         with:
-          name: kannada-nudi-deb
+          name: kannada-nudi-keyboard-deb
           path: dist
 
       - name: Download source artifact
         uses: actions/download-artifact@v5
         with:
-          name: kannada-nudi-source
+          name: kannada-nudi-keyboard-source
           path: dist
 
       - name: Download RPM artifact
         uses: actions/download-artifact@v5
         with:
-          name: kannada-nudi-rpm
+          name: kannada-nudi-keyboard-rpm
           path: dist
 
       - name: Download Windows artifact
         uses: actions/download-artifact@v5
         with:
-          name: kannada-nudi-windows
+          name: kannada-nudi-keyboard-windows
           path: dist
 
       - name: Create git tag if needed
