@@ -1,229 +1,61 @@
-# Kannada Nudi Keyboard
+<p align="center">
+  <img src="resources/icons/nudi.png" alt="Nudi logo" width="96" />
+</p>
 
-The Nudi keyboard in C++ for Windows and Linux. All systems use the same typing
-rules (`src/core`), which follow the original Windows script. On Linux it works as
-a normal IBus input method in GTK and Qt applications.
+<h1 align="center">Kannada Nudi Keyboard · ನುಡಿ ಕೀಬೋರ್ಡ್</h1>
 
-It can be installed together with the
-[Nudi Kacheri Suite](https://github.com/kagapa-blr/Nudi-Kacheri-Suite), which has
-its own copy of the keyboard.
+<p align="center">Type Kannada with the Nudi keyboard layout in every application.</p>
 
-## License
+<p align="center">
+  <a href="https://github.com/kagapa-blr/kannada-nudi-keyboard/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/kagapa-blr/kannada-nudi-keyboard?label=release&color=d71920" /></a>
+  <img alt="Platforms: Windows and Linux" src="https://img.shields.io/badge/platforms-Windows%20%7C%20Linux-ffcd00" />
+  <a href="LICENSE"><img alt="License: AGPL v3.0" src="https://img.shields.io/badge/license-AGPL%20v3.0-blue" /></a>
+</p>
 
-Kannada Nudi is released under the GNU Affero General Public License version 3
-only (AGPL-3.0-only). See [LICENSE](LICENSE) for the project notice and source
-publication requirements.
+<p align="center">
+  <a href="https://github.com/kagapa-blr/kannada-nudi-keyboard/releases/latest"><b>Download</b></a> ·
+  <a href="docs/USER_GUIDE.md">User guide</a> ·
+  <a href="docs/DEVELOPER_GUIDE.md">Developer guide</a> ·
+  <a href="https://github.com/kagapa-blr/kannada-nudi-keyboard/issues">Report a problem</a>
+</p>
 
-## Download and install
+The Nudi keyboard types Kannada in Unicode, so the text can be used in documents, e-mail and websites. It is free, works without an internet connection, and follows the same typing rules on Windows and Linux.
 
-1. Open the latest GitHub Release.
-2. Download the file for your system:
-	- Windows 10 and 11: `kannada-nudi-keyboard-<version>-windows-x64.exe`. Double-click it;
-	  nothing is installed, so the next steps are not needed. See [Windows](#windows).
-	- Debian, Ubuntu, and Linux Mint: `kannada-nudi-keyboard_1.0.2_amd64.deb`
-	- Fedora and other RPM-based distributions: `kannada-nudi-keyboard-1.0.2_x86_64.rpm`
-3. Install it. An older `kannada-nudi` package is replaced automatically:
+It is developed and maintained by **KANNADA GANAKA PRATISTHANA** (ಕನ್ನಡ ಗಣಕ ಪ್ರತಿಷ್ಠಾನ).
 
-```sh
-sudo apt install ./kannada-nudi-keyboard_1.0.2_amd64.deb
-```
+> **ಕನ್ನಡದಲ್ಲಿ:** ನುಡಿ ಕೀಬೋರ್ಡ್ ವಿಂಡೋಸ್ ಮತ್ತು ಲಿನಕ್ಸ್‌ನಲ್ಲಿ ಕನ್ನಡ ಟೈಪ್ ಮಾಡಲು ಉಚಿತ, ಮುಕ್ತ ಮೂಲ ಕೀಬೋರ್ಡ್.
 
-On Fedora or another RPM-based distribution, install the RPM with:
+<p align="center">
+  <img src="docs/images/key-chart.png" alt="Key chart of the Nudi keyboard on Windows" width="664" />
+</p>
 
-```sh
-sudo dnf install ./kannada-nudi-keyboard-1.0.2_x86_64.rpm
-```
+## Install
 
-4. Ensure the user IBus daemon is running:
+Download the file for your computer from the [latest release](https://github.com/kagapa-blr/kannada-nudi-keyboard/releases/latest). All packages are for 64-bit computers.
 
-```sh
-ibus-daemon --panel disable --xim --daemonize
-```
+| System | File | How to start |
+| --- | --- | --- |
+| Windows 10 or 11 | `kannada-nudi-keyboard-<version>-windows-x64.exe` | Double-click it. Nothing is installed. |
+| Ubuntu, Debian or Linux Mint | `kannada-nudi-keyboard_<version>_amd64.deb` | `sudo apt install ./kannada-nudi-keyboard_<version>_amd64.deb` |
+| Fedora | `kannada-nudi-keyboard-<version>_x86_64.rpm` | `sudo dnf install ./kannada-nudi-keyboard-<version>_x86_64.rpm` |
 
-If you already have a session running, you can also use:
+**Windows:** the program is not digitally signed yet, so Windows may show a warning. Download it only from this repository's releases page, then choose **More info → Run anyway**.
 
-```sh
-ibus restart
-```
+**Linux:** log out and in again after the installation. Then open **Settings → Keyboard → Input Sources**, click **+**, and choose **Kannada → Nudi Kannada Keyboard**. The [user guide](docs/USER_GUIDE.md) has more detail and help with problems.
 
-Select Nudi in the current IBus session:
+The [Nudi Kacheri Suite](https://github.com/kagapa-blr/Nudi-Kacheri-Suite) has its own copy of the keyboard. On Linux, both can be installed together.
 
-```sh
-ibus engine nudi-keyboard
-```
+## Use
 
-5. Confirm the engine is available:
+| | Windows | Linux |
+| --- | --- | --- |
+| Switch between Kannada and English | **Win+Space** | **Ctrl+Space** |
+| Key chart | Click the Nudi icon next to the clock | **Help** in the Kannada Nudi Editor |
+| Close the keyboard | Right-click the icon, then **Exit** (ನಿರ್ಗಮಿಸಿ) | Choose another input source |
 
-```sh
-ibus list-engine | grep -i nudi
-```
+The icon on Windows is grey while you type in English.
 
-You should see output similar to:
-
-```text
-nudi-keyboard - Nudi Kannada Keyboard
-```
-
-## Switch between Nudi and English
-
-On Linux, press **Ctrl+Space** in any application to switch between Kannada and
-English. On Windows, press **Win+Space**.
-
-The Nudi Editor starts Nudi automatically. While the editor is focused, press
-**Win+Space** to switch between Nudi Kannada and the US English keyboard.
-The same toggle is available from the Engine menu. This changes the active
-IBus engine; it does not stop the shared IBus session. When the last editor
-window closes, the editor restores the engine that was active before launch.
-
-On Linux desktops that reserve Win+Space for switching input sources, the
-desktop may handle the shortcut before the editor sees it. Ubuntu GNOME
-reserves it by default. Change the “Switch to next input source” shortcut in
-Settings → Keyboard → Keyboard Shortcuts → Typing to a different key
-combination (or disable it) to use Win+Space in the editor.
-
-To select Nudi manually outside the editor:
-
-```sh
-ibus-daemon --panel disable --xim --daemonize
-ibus engine nudi-keyboard
-```
-
-To select US English manually:
-
-```sh
-ibus engine xkb:us::eng
-```
-
-To stop the IBus session completely:
-
-```sh
-ibus exit
-```
-
-Runtime diagnostics are written to the per-user XDG state directory at
-`~/.local/state/kannada-nudi/YYYY-MM-DD/`. Each desktop user has a separate
-`engine-UID.log` file; the logs record starts and errors only, never
-the typed text.
-
-To inspect the latest log:
-
-```sh
-ls -ltr ~/.local/state/kannada-nudi/"$(date +%F)"
-tail -f ~/.local/state/kannada-nudi/"$(date +%F)"/engine-"$(id -u)".log
-```
-
-## Use it in Ubuntu
-
-Open:
-
-Settings → Keyboard → Input Sources
-
-Then:
-
-1. Click the `+` button
-2. Choose `Kannada`
-3. Select `Nudi Kannada Keyboard`
-4. Start typing in Kannada
-
-This works in supported Linux apps as a standard IBus input method.
-
-## Reboot and session restore
-
-The Nudi Editor is a normal desktop application, not a system service or
-login autostart program. When the editor opens, it automatically tries to
-start/select the Nudi engine. If IBus is still starting, it retries in the
-background. Win+Space toggles between Nudi and US English. When the last
-editor window closes, it restores the IBus engine that was active before Nudi;
-it does not stop the shared IBus daemon.
-
-If Ubuntu offers to relaunch the editor after a crash or restores it after
-reboot, let the desktop finish starting. To stop a repeated crash loop, clear
-the crash dialog's “Relaunch this application” option, dismiss it, and start
-`Kannada Nudi Editor` again from the application menu when needed.
-
-If the editor still fails to open, collect the session diagnostics and start
-it from a terminal:
-
-```sh
-ibus status
-G_MESSAGES_DEBUG=all nudi-editor 2>nudi-editor.log
-```
-
-Do not run the editor with `sudo`; IBus belongs to the logged-in desktop user.
-
-## Local package install
-
-If you are testing a local build instead of a GitHub release, install it the same way:
-
-```sh
-sudo apt install ./kannada-nudi-keyboard_1.0.2_amd64.deb
-ibus-daemon --panel disable --xim --daemonize
-```
-
-## Launch the built-in editor
-
-You can also launch the included editor for testing the keyboard logic directly:
-
-```sh
-nudi-editor
-```
-
-The editor starts Nudi automatically and provides a tabbed UTF-8 text editor
-for validating keyboard behavior.
-
-For the complete user walkthrough and troubleshooting steps, see [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
-For release, RPM, dependency, and artifact guidance, see [docs/PACKAGING.md](docs/PACKAGING.md).
-
-## Developer build
-
-Install build dependencies and build the package:
-
-```sh
-sudo apt install build-essential cmake debhelper-compat \
-	libglib2.0-dev libgtk-3-dev libibus-1.0-dev pkg-config ibus
-./build-linux-package.sh
-```
-
-The script also supports the following development commands:
-
-```sh
-./build-linux-package.sh check      # show the tools and libraries with versions
-./build-linux-package.sh test       # build from the current tree and run CTest
-./build-linux-package.sh clean      # remove build/ and output/
-./build-linux-package.sh uninstall  # purge the installed Debian package
-./build-linux-package.sh reinstall  # uninstall, clean, rebuild, test, install
-```
-
-The `test` command runs every test registered with CTest, including the
-composer tests and the IBus registration contract check.
-
-On Windows, use PowerShell. Any Visual Studio with the C++ tools will do:
-
-```powershell
-.\build-windows.ps1                # build, test and package
-.\build-windows.ps1 -Clean         # the same from the beginning
-.\build-windows.ps1 -Check         # only show the tools and libraries with versions
-```
-
-The script runs the tests and writes the program to
-`build-artifacts/kannada-nudi-keyboard-<version>-windows-x64.exe`, and a zip with the
-program and the licence.
-Close a keyboard that runs from `build-windows` before you build again.
-
-All tools and libraries are listed in the
-[developer guide](docs/DEVELOPER_GUIDE.md#tools-and-libraries).
-
-## Windows
-
-Start the downloaded `.exe`, or `nudi-keyboard.exe` from the zip. It needs no installation and types Kannada in every
-application.
-
-- **Win+Space** switches between Kannada and English.
-- Click the Nudi icon in the notification area for the key chart, right-click it
-  for the menu. The icon is grey while you type in English.
-- `nudi-keyboard.exe --show` opens the key chart at the start.
-
-## Typing
+### Typing
 
 | Keys | Text |
 | --- | --- |
@@ -235,4 +67,53 @@ application.
 | `1 2 3` with Scroll Lock | 123 |
 | Letters with Caps Lock | English letters |
 
-The full list is in [docs/nudi-mapping-reference.txt](docs/nudi-mapping-reference.txt).
+All combinations are in the [mapping reference](docs/nudi-mapping-reference.txt).
+
+## Build from source
+
+```sh
+git clone https://github.com/kagapa-blr/kannada-nudi-keyboard.git
+cd kannada-nudi-keyboard
+```
+
+**Windows** (Visual Studio C++ tools and CMake):
+
+```powershell
+.\build-windows.ps1 -Check   # shows the tools and libraries with versions
+.\build-windows.ps1          # builds, tests and packages; the result is in build-artifacts
+```
+
+**Ubuntu** (installs missing build packages, asks for your password):
+
+```sh
+./build-linux-package.sh check      # shows the tools and libraries with versions
+./build-linux-package.sh build      # builds the package; the result is in output
+./build-linux-package.sh run        # builds, tests, installs and starts the keyboard
+./build-linux-package.sh reinstall  # the same, after removing the installed package
+```
+
+| Folder | Content |
+| --- | --- |
+| `src/core/` | Typing rules in C++17, the same on every system |
+| `src/platform/windows/` | Windows program with tray icon and key chart |
+| `src/platform/linux/` | IBus input engine and the Kannada Nudi Editor |
+| `tests/` | Typing tests, compared with the original Windows keyboard |
+| `packaging/`, `debian/` | Fedora and Ubuntu packages |
+
+More detail:
+
+- [Developer guide](docs/DEVELOPER_GUIDE.md): structure, [tools and libraries](docs/DEVELOPER_GUIDE.md#tools-and-libraries), tests
+- [Packaging](docs/PACKAGING.md): packages and releases
+
+## Get involved
+
+- **Found a problem or have an idea?** Open an [issue](https://github.com/kagapa-blr/kannada-nudi-keyboard/issues). Include your operating system, the keyboard version, the keys you pressed and the text that appeared.
+- **Want to contribute code?** Open a pull request. The typing tests must pass.
+
+Contributions must be compatible with the project's AGPL v3.0 licence.
+
+## License
+
+Copyright (C) 2026 KANNADA GANAKA PRATISTHANA (ಕನ್ನಡ ಗಣಕ ಪ್ರತಿಷ್ಠಾನ) and contributors.
+
+The Kannada Nudi Keyboard is licensed under the GNU Affero General Public License, version 3 only (AGPL-3.0-only). The full text is in [LICENSE](LICENSE). The source code of every release is attached to it as `kannada-nudi-keyboard-<version>-source.tar.gz`.

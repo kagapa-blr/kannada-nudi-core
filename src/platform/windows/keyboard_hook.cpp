@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 #include "keyboard_hook.hpp"
 
 #include "nudi_engine.hpp"

@@ -1,13 +1,14 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
-Upstream-Name: Kannada Nudi Linux Keyboard
-Upstream-Contact: Nudi Linux contributors <kagapa@gmail.com>
-Source: https://github.com/kagapa-blr/kannada-nudi-core
+Upstream-Name: Kannada Nudi Keyboard
+Upstream-Contact: KANNADA GANAKA PRATISTHANA <kagapa@gmail.com>
+Source: https://github.com/kagapa-blr/kannada-nudi-keyboard
 
 Files: *
-Copyright: 2026 Kannada Ganaka Prathistan (ಕನ್ನಡ ಗಣಕ ಪ್ರತಿಷ್ಠಾನ) and contributors
+Copyright: 2026 KANNADA GANAKA PRATISTHANA (ಕನ್ನಡ ಗಣಕ ಪ್ರತಿಷ್ಠಾನ) and contributors
 License: AGPL-3.0-only
  This project is licensed under the GNU Affero General Public License,
- version 3 only. The complete license text is available at
+ version 3 only. The complete license text is in
+ /usr/share/doc/kannada-nudi-keyboard/LICENSE and at
  https://www.gnu.org/licenses/agpl-3.0.html.
  .
  When distributing covered binaries or modified versions, provide the

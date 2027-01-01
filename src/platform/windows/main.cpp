@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // The Nudi keyboard for Windows: an icon in the notification area and a small window
 // that shows the key chart. "--show" opens the window at the start.
 

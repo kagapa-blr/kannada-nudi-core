@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 #pragma once
 
 // Reads the keyboard of the whole desktop and types Kannada with the shared engine.

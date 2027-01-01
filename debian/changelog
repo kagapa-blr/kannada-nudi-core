@@ -1,4 +1,4 @@
-kannada-nudi-keyboard (1.0.1) unstable; urgency=medium
+kannada-nudi-keyboard (1.0.0) unstable; urgency=medium
 
   * Rename the package, the engine and the installed files, so that the keyboard
     and the Nudi Kacheri Suite can be installed together.
@@ -7,15 +7,4 @@ kannada-nudi-keyboard (1.0.1) unstable; urgency=medium
   * Switch between Kannada and English with Ctrl+Space.
   * Support Caps Lock with Shift and a digit, and Scroll Lock.
 
- -- Nudi Linux contributors <kagapa@gmail.com>  Fri, 01 Jan 2027 15:00:00 +0530
-
-kannada-nudi (1.0.0) unstable; urgency=medium
-
-  * Add a Win+Space toggle between Nudi Kannada and English in the editor.
-  * Handle the shortcut at both the editor window and text view.
-  * Add a GTK window accelerator for the Win+Space engine toggle.
-  * Replace the conflicting nudi-kacheri-suite package during migration.
-  * Skip local package installation when the same or a newer version is installed.
-  * Add IBus diagnostics and reliable engine activation.
-
- -- Nudi Linux contributors <kagapa@gmail.com>  Sat, 31 Oct 2026 00:17:12 +0530
+ -- KANNADA GANAKA PRATISTHANA <kagapa@gmail.com>  Fri, 01 Jan 2027 15:00:00 +0530

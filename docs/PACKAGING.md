@@ -9,8 +9,9 @@ generated build directories are not runtime dependencies.
 ## License and source publication
 
 This project is released under the GNU Affero General Public License version 3
-only (AGPL-3.0-only). See [LICENSE](../LICENSE) for the project notice and the
-Free Software Foundation's complete license text.
+only (AGPL-3.0-only). The complete license text is in [LICENSE](../LICENSE),
+the copyright notice is in the [README](../README.md#license), and every source file
+names the license in its first lines.
 
 Every published source archive must contain the corresponding source for the
 binary package, the license notice, copyright and attribution notices, and any
@@ -73,10 +74,10 @@ On Fedora or in a Fedora container, install `rpm-build`, CMake, the GTK/IBus
 development packages, and `rpmlint`, then run:
 
 ```sh
-rpmbuild -bb --define "nudi_version 1.0.2" packaging/kannada-nudi-keyboard.spec
-rpmlint ~/rpmbuild/RPMS/*/kannada-nudi-keyboard-1.0.2-*.rpm
-rpm -qip ~/rpmbuild/RPMS/*/kannada-nudi-keyboard-1.0.2-*.rpm
-rpm -qlp ~/rpmbuild/RPMS/*/kannada-nudi-keyboard-1.0.2-*.rpm
+rpmbuild -bb --define "nudi_version 1.0.0" packaging/kannada-nudi-keyboard.spec
+rpmlint ~/rpmbuild/RPMS/*/kannada-nudi-keyboard-1.0.0-*.rpm
+rpm -qip ~/rpmbuild/RPMS/*/kannada-nudi-keyboard-1.0.0-*.rpm
+rpm -qlp ~/rpmbuild/RPMS/*/kannada-nudi-keyboard-1.0.0-*.rpm
 ```
 
 The spec runs CTest during `%check`, declares runtime dependencies, includes

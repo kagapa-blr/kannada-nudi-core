@@ -54,14 +54,14 @@ End users do not need C++, CMake, headers, or development tools. Debian-based
 users download the `.deb` release and install it with Ubuntu's package manager:
 
 ```sh
-sudo apt install ./kannada-nudi-keyboard_1.0.2_amd64.deb
+sudo apt install ./kannada-nudi-keyboard_1.0.0_amd64.deb
 ibus-daemon --panel disable --xim --daemonize
 ```
 
 Fedora and other RPM-based users download the `.rpm` release artifact and install it with:
 
 ```sh
-sudo dnf install ./kannada-nudi-keyboard-1.0.2_x86_64.rpm
+sudo dnf install ./kannada-nudi-keyboard-1.0.0_x86_64.rpm
 ibus-daemon --panel disable --xim --daemonize
 ```
 
@@ -153,7 +153,7 @@ and must not be run with `sudo` itself.
 Inspect the package's runtime dependencies if needed:
 
 ```sh
-dpkg-deb -I output/kannada-nudi-keyboard_1.0.2_amd64.deb | sed -n '/Package:/p;/Version:/p;/Architecture:/p;/Depends:/p'
+dpkg-deb -I output/kannada-nudi-keyboard_1.0.0_amd64.deb | sed -n '/Package:/p;/Version:/p;/Architecture:/p;/Depends:/p'
 ```
 
 ## Updating the keyboard

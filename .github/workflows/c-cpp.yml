@@ -72,15 +72,18 @@ jobs:
           author_name="${GITHUB_ACTOR:-GitHub Actions}"
           author_email="${GITHUB_ACTOR:-github-actions[bot]}@users.noreply.github.com"
 
-          {
-            printf '%s\n' "kannada-nudi-keyboard (${debian_version}) unstable; urgency=medium"
-            printf '\n'
-            printf '  * Release %s.\n' "$next_tag"
-            printf '\n'
-            printf ' -- %s <%s>  %s\n' "$author_name" "$author_email" "$(date -R)"
-            printf '\n'
-            cat debian/changelog
-          } > debian/changelog.new && mv debian/changelog.new debian/changelog
+          # The first release already has its entry.
+          if [ "$(dpkg-parsechangelog -S Version)" != "$debian_version" ]; then
+            {
+              printf '%s\n' "kannada-nudi-keyboard (${debian_version}) unstable; urgency=medium"
+              printf '\n'
+              printf '  * Release %s.\n' "$next_tag"
+              printf '\n'
+              printf ' -- %s <%s>  %s\n' "$author_name" "$author_email" "$(date -R)"
+              printf '\n'
+              cat debian/changelog
+            } > debian/changelog.new && mv debian/changelog.new debian/changelog
+          fi
 
           echo "next_tag=$next_tag" >> "$GITHUB_OUTPUT"
           echo "debian_version=$debian_version" >> "$GITHUB_OUTPUT"

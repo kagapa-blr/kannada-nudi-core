@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 #include "nudi_engine.hpp"
 
 #include <gtk/gtk.h>

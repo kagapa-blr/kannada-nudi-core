@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 <#
 .SYNOPSIS
 Builds, tests and packages the Nudi keyboard for Windows.

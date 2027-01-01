@@ -1,9 +1,9 @@
 Name:           kannada-nudi-keyboard
 Version:        %{nudi_version}
 Release:        1%{?dist}
-Summary:        Kannada Nudi Linux keyboard input method
+Summary:        Kannada Nudi keyboard input method
 License:        AGPL-3.0-only
-URL:            https://github.com/kagapa-blr/kannada-nudi-core
+URL:            https://github.com/kagapa-blr/kannada-nudi-keyboard
 Source0:        %{name}-%{version}.tar.gz
 
 BuildRequires:  cmake
@@ -66,5 +66,5 @@ if command -v gtk-update-icon-cache >/dev/null 2>&1; then
 fi
 
 %changelog
-* Thu Sep 03 2026 Nudi Linux contributors <kagapa@gmail.com> - 1.0.0-1
-- Initial RPM package.
+* Fri Jan 01 2027 KANNADA GANAKA PRATISTHANA <kagapa@gmail.com> - 1.0.0-1
+- First release of the keyboard in C++.

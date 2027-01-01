@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // Checks the typing rules against the results of the Windows script
 // (tests/data/ahk-reference.tsv) and the behaviour of the composer.
 

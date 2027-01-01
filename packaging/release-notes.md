@@ -30,4 +30,6 @@ sudo dnf install ./kannada-nudi-keyboard-@VERSION@_x86_64.rpm
 
 On Linux, log out and in again, then add **Nudi** to the input sources of your keyboard settings. **Ctrl+Space** switches between Kannada and English.
 
-Found a problem? Please report it in the [issues](https://github.com/kagapa-blr/kannada-nudi-core/issues).
+Found a problem? Please report it in the [issues](https://github.com/kagapa-blr/kannada-nudi-keyboard/issues).
+
+The keyboard is free software under the [AGPL v3.0](https://github.com/kagapa-blr/kannada-nudi-keyboard/blob/v@VERSION@/LICENSE).
